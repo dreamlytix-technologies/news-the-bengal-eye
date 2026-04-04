@@ -125,7 +125,7 @@ export default function NewsCard({ article, variant = "default" }: NewsCardProps
   if (variant === "featured") {
     return (
       <Link href={`/news/${article.slug}`} className="group block bg-white rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-shadow news-card">
-        <div className="relative w-full aspect-[4/3]">
+        <div className="relative w-full aspect-[16/9]">
           <Image
             src={article.image}
             alt={article.title}
@@ -160,7 +160,7 @@ export default function NewsCard({ article, variant = "default" }: NewsCardProps
   // Default card
   return (
     <Link href={`/news/${article.slug}`} className="group block bg-white rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-shadow news-card">
-      <div className="relative w-full aspect-[16/9]">
+      <div className="relative w-full aspect-[21/9]">
         <Image
           src={article.image}
           alt={article.title}

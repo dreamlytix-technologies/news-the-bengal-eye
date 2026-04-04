@@ -18,18 +18,18 @@ const dmSans = DM_Sans({
 
 export const metadata: Metadata = {
   title: {
-    default: "KHABARWALA — हर गाँव की खबर | India's Village Newsroom",
-    template: "%s | KHABARWALA",
+    default: "The Bengal Eye — আমার আপনার কথা | Bengal's Newsroom",
+    template: "%s | The Bengal Eye",
   },
   description:
-    "India's most ground-rooted news portal. Real stories from villages, towns and cities — brought to you by Khabarwala, the village newsman. Breaking news, politics, sports, technology and more.",
-  keywords: ["India news", "village news", "khabarwala", "breaking news", "hindi news", "gram khabar", "local news india"],
+    "Bengal's ground-rooted news portal — sports, social media and local stories from every corner of Bengal and India.",
+  keywords: ["Bengal news", "the bengal eye", "breaking news", "bengali news", "local news", "sports", "social media"],
   openGraph: {
     type: "website",
     locale: "en_IN",
-    siteName: "KHABARWALA",
-    title: "KHABARWALA — हर गाँव की खबर",
-    description: "India's ground-rooted news portal. Real stories from villages to cities.",
+    siteName: "The Bengal Eye",
+    title: "The Bengal Eye — আমার আপনার কথা",
+    description: "Bengal's ground-rooted news portal. Real stories from every corner.",
   },
 };
 

@@ -95,7 +95,7 @@ export default function AdminSidebar() {
               className="text-xl font-black text-white tracking-tight"
               style={{ fontFamily: "var(--font-playfair)" }}
             >
-              KHABARWALA
+              The Bengal Eye
             </span>
             <div className="text-[10px] text-gray-500 tracking-widest uppercase">Admin Panel</div>
           </Link>
@@ -177,7 +177,7 @@ export default function AdminSidebar() {
             </div>
             <div className="flex-1 min-w-0">
               <p className="text-xs font-semibold text-white truncate">Admin User</p>
-              <p className="text-[10px] text-gray-500 truncate">admin@khabarwala.in</p>
+              <p className="text-[10px] text-gray-500 truncate">admin@thebengaleye.in</p>
             </div>
             <Link href="/login" className="text-gray-500 hover:text-[#C41E3A] transition-colors" title="Logout">
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">

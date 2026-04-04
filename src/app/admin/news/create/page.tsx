@@ -401,7 +401,7 @@ export default function CreateArticlePage() {
                     {form.metaTitle || form.title}
                   </p>
                   <p className="text-[11px] text-green-700 truncate">
-                    khabarwala.in/news/{form.slug}
+                    thebengaleye.in/news/{form.slug}
                   </p>
                   <p className="text-[11px] text-gray-600 line-clamp-2 mt-0.5">
                     {form.metaDescription || form.excerpt || "No meta description set."}

@@ -46,7 +46,7 @@ function SearchResults() {
             className="text-3xl font-black text-white mb-6"
             style={{ fontFamily: "var(--font-playfair)" }}
           >
-            {query ? `Results for "${query}"` : "Search KHABARWALA"}
+            {query ? `Results for "${query}"` : "Search The Bengal Eye"}
           </h1>
           <form onSubmit={handleSearch} className="flex gap-3 max-w-2xl mx-auto">
             <div className="flex-1 relative">

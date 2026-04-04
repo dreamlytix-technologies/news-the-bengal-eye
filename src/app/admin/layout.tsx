@@ -1,7 +1,7 @@
 import AdminSidebar from "@/components/admin/AdminSidebar";
 
 export const metadata = {
-  title: "Admin Panel | KHABARWALA",
+  title: "Admin Panel | The Bengal Eye",
 };
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {

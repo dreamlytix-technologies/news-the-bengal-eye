@@ -14,10 +14,10 @@ export default function LoginPage() {
     setError("");
     // Simulate auth
     await new Promise((r) => setTimeout(r, 1200));
-    if (form.email === "admin@khabarwala.in" && form.password === "admin123") {
+    if (form.email === "admin@thebengaleye.in" && form.password === "admin123") {
       window.location.href = "/admin";
     } else {
-      setError("Invalid email or password. Try admin@khabarwala.in / admin123");
+      setError("Invalid email or password. Try admin@thebengaleye.in / admin123");
     }
     setLoading(false);
   };
@@ -28,7 +28,7 @@ export default function LoginPage() {
       <div className="bg-[#1F2937] py-4 px-4">
         <div className="max-w-7xl mx-auto flex items-center justify-between">
           <Link href="/" className="text-2xl font-black text-white" style={{ fontFamily: "var(--font-playfair)" }}>
-            KHABARWALA
+            The Bengal Eye
           </Link>
           <Link href="/" className="text-sm text-gray-400 hover:text-white transition-colors">
             ← Back to Site
@@ -51,7 +51,7 @@ export default function LoginPage() {
               <h1 className="text-2xl font-bold mb-1" style={{ fontFamily: "var(--font-playfair)" }}>
                 Welcome Back
               </h1>
-              <p className="text-red-200 text-sm">Sign in to your KHABARWALA account</p>
+              <p className="text-red-200 text-sm">Sign in to your The Bengal Eye account</p>
             </div>
 
             {/* Form body */}
@@ -174,7 +174,7 @@ export default function LoginPage() {
           {/* Demo credentials */}
           <div className="mt-4 p-4 bg-blue-50 border border-blue-200 rounded-xl text-center">
             <p className="text-xs text-blue-600 font-medium mb-1">Demo Admin Credentials</p>
-            <p className="text-xs text-blue-500">Email: admin@khabarwala.in</p>
+            <p className="text-xs text-blue-500">Email: admin@thebengaleye.in</p>
             <p className="text-xs text-blue-500">Password: admin123</p>
           </div>
         </div>
