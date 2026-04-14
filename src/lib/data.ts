@@ -10,6 +10,22 @@ export const categories: Category[] = [
     articleCount: 128,
   },
   {
+    slug: "technology",
+    name: "Technology",
+    color: "#2563EB",
+    bgColor: "#EFF6FF",
+    description: "AI, startups, digital infrastructure and the tech revolution shaping India",
+    articleCount: 95,
+  },
+  {
+    slug: "politics",
+    name: "Politics",
+    color: "#E67E22",
+    bgColor: "#FFF7ED",
+    description: "Parliament, governance, policy and the political landscape of India",
+    articleCount: 112,
+  },
+  {
     slug: "social-media",
     name: "Social Media",
     color: "#7C3AED",
@@ -28,7 +44,7 @@ export const categories: Category[] = [
 ];
 
 export const newsArticles: NewsArticle[] = [
-  // FEATURED / BREAKING
+  // ── FEATURED / BREAKING ──
   {
     id: "1",
     slug: "india-digital-economy-summit-2025",
@@ -62,7 +78,8 @@ export const newsArticles: NewsArticle[] = [
     tags: ["digital economy", "investment", "technology", "india"],
     readTime: 7,
   },
-  // POLITICS
+
+  // ── POLITICS ──
   {
     id: "2",
     slug: "pm-infrastructure-plan-2025",
@@ -79,7 +96,7 @@ export const newsArticles: NewsArticle[] = [
 
 <h2>Economic Impact</h2>
 <p>The government estimates the programme will generate 4.5 crore direct employment opportunities and add approximately 1.8% to India's annual GDP growth rate. The infrastructure push is expected to reduce average freight costs by 30%, making Indian manufacturing significantly more competitive globally.</p>`,
-    category: categories[0],
+    category: categories[2],
     author: "Arun Thakur",
     authorAvatar: "https://picsum.photos/seed/author2/100/100",
     authorBio: "Political Editor at The Bengal Eye with over 15 years covering Indian governance and policy.",
@@ -105,7 +122,7 @@ export const newsArticles: NewsArticle[] = [
 <p>Among the most significant demands is a call for the appointment process of Election Commissioners to be made independent of the ruling government, with a collegium-style system involving the Chief Justice of India and the Leader of Opposition.</p>
 
 <p>Congress President Mallikarjun Kharge, speaking after submitting the charter, said the opposition was not seeking confrontation but transparency. "Free and fair elections are the bedrock of our democracy. We are asking for nothing more than what the Constitution envisions," he said.</p>`,
-    category: categories[0],
+    category: categories[2],
     author: "Sneha Verma",
     authorAvatar: "https://picsum.photos/seed/author3/100/100",
     authorBio: "Politics Correspondent, The Bengal Eye Parliament Bureau",
@@ -131,7 +148,7 @@ export const newsArticles: NewsArticle[] = [
 <p>States including Kerala, Tamil Nadu, Odisha, West Bengal, and Andhra Pradesh will receive priority allocations from the coastal protection fund to build sea walls, mangrove restoration projects, and cyclone-resilient housing.</p>
 
 <p>Environment Minister Bhupender Yadav called the bill "a generational commitment" and said India was leading the Global South in climate action. India currently contributes only 7% of global emissions despite having 18% of the world's population.</p>`,
-    category: categories[0],
+    category: categories[2],
     author: "Dr. Kavitha Nair",
     authorAvatar: "https://picsum.photos/seed/author4/100/100",
     authorBio: "Environment and Policy Reporter, The Bengal Eye",
@@ -157,7 +174,7 @@ export const newsArticles: NewsArticle[] = [
 <p>The health sector received a 23% increase to ₹1.1 lakh crore, with ₹35,000 crore earmarked for the expansion of Ayushman Bharat to cover all citizens above 70 years of age. A new network of 50 central government hospitals in underserved districts was also announced.</p>
 
 <p>Education allocations rose to ₹1.48 lakh crore, with a ₹20,000 crore National Education Transformation Fund to support IITs, new medical colleges, and PM Shri Schools. The National Scholarship Portal will be expanded to benefit 1.2 crore students from economically weaker sections.</p>`,
-    category: categories[0],
+    category: categories[2],
     author: "Rohit Gupta",
     authorAvatar: "https://picsum.photos/seed/author5/100/100",
     authorBio: "Economics and Finance Correspondent, The Bengal Eye",
@@ -169,7 +186,118 @@ export const newsArticles: NewsArticle[] = [
     tags: ["union budget", "economy", "finance", "nirmala sitharaman", "tax"],
     readTime: 6,
   },
-  // TECHNOLOGY
+
+  // ── SPORTS ──
+  {
+    id: "6",
+    slug: "india-wins-champions-trophy-2025",
+    title: "India Clinch ICC Champions Trophy 2025, Rohit Sharma Lifts Title in Farewell ODI",
+    excerpt:
+      "A dominant 7-wicket victory over Australia in the final at Ahmedabad sees India crowned champions, as captain Rohit Sharma announces retirement from ODI cricket.",
+    content: `<p>AHMEDABAD — India crowned a dominant Champions Trophy campaign with a comprehensive 7-wicket victory over Australia in the final at the Narendra Modi Stadium on Sunday, as captain Rohit Sharma lifted the trophy in what he confirmed was his final One Day International match.</p>
+
+<h2>A Captain's Farewell</h2>
+<p>Chasing 267, India cantered home with 38 balls to spare, powered by Virat Kohli's masterful 118 not out and Shubman Gill's rapid 76. An emotional Rohit Sharma, who scored 34 in his final ODI innings, was carried on the shoulders of his teammates during the lap of honour.</p>
+
+<p>"This is the perfect ending. I've given everything to this format and this team has given me everything back," Rohit said in his post-match interview, fighting back tears. "The World Cup 2023 was special, but winning this in my farewell — there are no words."</p>
+
+<h2>Bumrah's Tournament</h2>
+<p>Jasprit Bumrah, who was named Player of the Tournament for his 15 wickets at an economy of 3.12, produced a devastating opening spell of 3 for 18 in 7 overs that broke Australia's top order. His yorker to dismiss Steve Smith was described by commentators as "the delivery of the decade."</p>`,
+    category: categories[0],
+    author: "Sourav Banerjee",
+    authorAvatar: "https://picsum.photos/seed/author6/100/100",
+    authorBio: "Chief Cricket Correspondent, The Bengal Eye",
+    date: "2025-03-20",
+    image: "https://picsum.photos/seed/cricket/800/450",
+    views: 124500,
+    isFeatured: true,
+    isBreaking: false,
+    tags: ["cricket", "Champions Trophy", "Rohit Sharma", "India", "ICC"],
+    readTime: 6,
+  },
+  {
+    id: "7",
+    slug: "isl-mohun-bagan-champions-2025",
+    title: "Mohun Bagan Super Giant Win ISL 2025 Title, Dimitri Petratos Scores Golden Goal in Extra Time",
+    excerpt:
+      "A thrilling final at the Salt Lake Stadium sees the Mariners claim their first ISL trophy with a 2-1 win over Mumbai City FC in front of 68,000 ecstatic fans.",
+    content: `<p>KOLKATA — Mohun Bagan Super Giant etched their name into Indian Super League history on Saturday night, defeating Mumbai City FC 2-1 in a pulsating final at the Vivekananda Yuba Bharati Krirangan, with Dimitri Petratos scoring a stunning volley in the 113th minute of extra time to send 68,000 fans into rapturous celebration.</p>
+
+<h2>Kolkata Erupts</h2>
+<p>The victory, Mohun Bagan's first ISL title, sparked massive celebrations across Kolkata with fans flooding Maidan, Esplanade, and the streets of North Kolkata through the night. Flares, drums, and chants of "Joy Mohun Bagan" echoed across the city well past midnight.</p>
+
+<p>Head coach Juan Ferrando praised his squad's resilience after going behind to a Lallianzuala Chhangte strike in the 67th minute. "This team has heart. Mumbai scored and the crowd went silent for a moment, but then you could feel the energy change. The fans willed us back," he said.</p>
+
+<h2>Sahal's Equaliser</h2>
+<p>Sahal Abdul Samad, who was named the ISL's Most Valuable Player this season, equalised in the 82nd minute with a curling free-kick that left the Mumbai keeper rooted to the spot, setting up the dramatic finale.</p>`,
+    category: categories[0],
+    author: "Arnab Sen",
+    authorAvatar: "https://picsum.photos/seed/author7/100/100",
+    authorBio: "Football Correspondent, The Bengal Eye",
+    date: "2025-03-18",
+    image: "https://picsum.photos/seed/football/800/450",
+    views: 89300,
+    isFeatured: false,
+    isBreaking: false,
+    tags: ["ISL", "Mohun Bagan", "football", "Kolkata", "final"],
+    readTime: 5,
+  },
+  {
+    id: "8",
+    slug: "neeraj-chopra-diamond-league-record",
+    title: "Neeraj Chopra Shatters Own National Record with 90.18m Javelin Throw at Diamond League Doha",
+    excerpt:
+      "India's Olympic champion produced a stunning season-opening performance, throwing 90.18 metres to win the Diamond League opener and signal his intent for the 2028 LA Olympics.",
+    content: `<p>DOHA — Olympic and World Champion Neeraj Chopra opened his 2025 season in sensational fashion on Friday night, hurling the javelin 90.18 metres at the Diamond League meeting in Doha to shatter his own national record of 89.94m set in 2023 and win the event by nearly three metres.</p>
+
+<h2>A Statement Performance</h2>
+<p>The throw, which came in his third attempt, landed in the 90-metre zone — a mark reached by fewer than 20 athletes in javelin history — and was greeted with gasps from the crowd at the Khalifa International Stadium. Germany's Julian Weber finished second with 87.21m.</p>
+
+<p>"I knew the 90 was coming. My body felt good, the conditions were perfect, and I just let it fly," Neeraj said. "This is just the beginning of the season. LA 2028 is the ultimate target and every throw this year is building towards that."</p>
+
+<h2>India's Athletics Revolution</h2>
+<p>Neeraj's performance caps a remarkable week for Indian athletics after Avinash Sable broke the Asian 3000m steeplechase record in Brussels and Jyothi Yarraji clocked a personal best 12.62 seconds in the 100m hurdles in Rabat.</p>`,
+    category: categories[0],
+    author: "Sourav Banerjee",
+    authorAvatar: "https://picsum.photos/seed/author8/100/100",
+    authorBio: "Chief Cricket Correspondent, The Bengal Eye",
+    date: "2025-03-16",
+    image: "https://picsum.photos/seed/javelin/800/450",
+    views: 67400,
+    isFeatured: false,
+    isBreaking: false,
+    tags: ["Neeraj Chopra", "javelin", "Diamond League", "athletics", "Olympics"],
+    readTime: 4,
+  },
+  {
+    id: "9",
+    slug: "india-hockey-pro-league-comeback",
+    title: "India Stun Netherlands 4-3 in FIH Pro League Thriller, Hardik Singh Scores Hat-Trick",
+    excerpt:
+      "Captain Hardik Singh's second-half hat-trick powers India to a stunning comeback victory in Bhubaneswar, keeping their Pro League semifinal hopes alive.",
+    content: `<p>BHUBANESWAR — India produced one of the great comebacks in FIH Pro League history on Wednesday, overcoming a 0-3 first-half deficit to stun the Netherlands 4-3 at the Kalinga Stadium, driven by a second-half hat-trick from captain Hardik Singh.</p>
+
+<h2>The Turnaround</h2>
+<p>Trailing 0-3 at half-time after a dominant Dutch display, India emerged after the break as a transformed side. Hardik Singh, playing in his 100th international cap, scored in the 38th, 47th, and 52nd minutes — each goal more spectacular than the last — before Lalit Upadhyay completed the astonishing turnaround with a drag-flick in the 58th minute.</p>
+
+<p>"At half-time, the coach just said one thing: 'Play for the jersey.' Something clicked. The crowd was incredible — 15,000 people believed we could do it, and we fed off that energy," Hardik said.</p>
+
+<h2>Olympic Momentum</h2>
+<p>Head coach Craig Fulton called the result "the best 30 minutes of hockey this team has ever played" and said the result had galvanised the squad ahead of the crucial Australia fixture next week. A win would secure India's place in the Pro League semifinals for the first time.</p>`,
+    category: categories[0],
+    author: "Arnab Sen",
+    authorAvatar: "https://picsum.photos/seed/author9/100/100",
+    authorBio: "Football Correspondent, The Bengal Eye",
+    date: "2025-03-14",
+    image: "https://picsum.photos/seed/hockey/800/450",
+    views: 45600,
+    isFeatured: false,
+    isBreaking: false,
+    tags: ["hockey", "FIH Pro League", "India", "Netherlands", "Hardik Singh"],
+    readTime: 4,
+  },
+
+  // ── TECHNOLOGY ──
   {
     id: "10",
     slug: "bangalore-ai-startup-series-a-funding",
@@ -275,7 +403,8 @@ export const newsArticles: NewsArticle[] = [
     tags: ["mobile internet", "5G", "TRAI", "rural", "BharatNet", "india"],
     readTime: 3,
   },
-  // ENTERTAINMENT
+
+  // ── SOCIAL MEDIA ──
   {
     id: "14",
     slug: "kalki-2-crosses-1000-crore",
@@ -291,7 +420,7 @@ export const newsArticles: NewsArticle[] = [
 
 <h2>International Recognition</h2>
 <p>Beyond box office numbers, 'Kalki 2.0' has been selected as India's official entry for the Academy Awards in the Best International Feature Film category, and is the first Indian film to have a dedicated 4DX release in 25 countries simultaneously.</p>`,
-    category: categories[2],
+    category: categories[3],
     author: "Meera Iyer",
     authorAvatar: "https://picsum.photos/seed/author14/100/100",
     authorBio: "Entertainment & Culture Editor, The Bengal Eye",
@@ -317,7 +446,7 @@ export const newsArticles: NewsArticle[] = [
 <p>The 90-minute show, designed by Grammy-nominated stage designer Stufish Entertainment, will feature a 45-piece live orchestra performing arrangements of Arijit's signature songs across 25 years of Hindi cinema — from 'Tum Hi Ho' to his most recent compositions.</p>
 
 <p>"Music has no borders. When I hear that people in Brazil or Japan know the words to my songs, it fills me with an indescribable emotion. This tour is my way of saying thank you to every person who has found a piece of their life in these melodies," Arijit said at the announcement.</p>`,
-    category: categories[2],
+    category: categories[3],
     author: "Tanvi Shah",
     authorAvatar: "https://picsum.photos/seed/author15/100/100",
     authorBio: "Entertainment Reporter, The Bengal Eye",
@@ -343,7 +472,7 @@ export const newsArticles: NewsArticle[] = [
 <p>The UNESCO jury, in its citation, noted that India's entry "demonstrated how ancient classical traditions, when brought into living conversation with each other, create something transcendent that speaks to all of humanity." The jury praised India's ability to present diversity as a source of creative strength rather than fragmentation.</p>
 
 <p>Culture Minister Gajendra Singh Shekhawat congratulated the performers, saying the award was recognition not just of India's artistic heritage but of its commitment to "nurturing the world's oldest unbroken cultural traditions in a modern democratic society."</p>`,
-    category: categories[2],
+    category: categories[3],
     author: "Aditi Rajan",
     authorAvatar: "https://picsum.photos/seed/author16/100/100",
     authorBio: "Arts & Culture Correspondent, The Bengal Eye",
@@ -369,7 +498,7 @@ export const newsArticles: NewsArticle[] = [
 <p>Series creator Chandan Kumar said Season 4 would explore the impact of government welfare schemes on a small village — a theme that resonated deeply with viewers from rural backgrounds who saw their own lives reflected on screen for the first time. "We want people in cities to understand the India that exists beyond the ring roads. And we want people in villages to see themselves as protagonists," he said.</p>
 
 <p>The show has also attracted attention from international academics studying India's digital divide, with Harvard Kennedy School including it in a curriculum on grassroots democracy.</p>`,
-    category: categories[2],
+    category: categories[3],
     author: "Meera Iyer",
     authorAvatar: "https://picsum.photos/seed/author17/100/100",
     authorBio: "Entertainment & Culture Editor, The Bengal Eye",
@@ -381,7 +510,8 @@ export const newsArticles: NewsArticle[] = [
     tags: ["Panchayat", "streaming", "Amazon Prime", "OTT", "rural India"],
     readTime: 4,
   },
-  // LOCAL NEWS
+
+  // ── LOCAL NEWS ──
   {
     id: "18",
     slug: "delhi-metro-phase-4-begins",
@@ -397,7 +527,7 @@ export const newsArticles: NewsArticle[] = [
 
 <h2>Green Infrastructure</h2>
 <p>All Phase 4 stations will be built to IGBC Green Building Gold standards, with rooftop solar installations expected to meet 70% of the network's daytime energy needs. The project will also feature India's first metro-integrated cycle-sharing hubs at 30 stations.</p>`,
-    category: categories[2],
+    category: categories[4],
     author: "Rajeev Anand",
     authorAvatar: "https://picsum.photos/seed/author18/100/100",
     authorBio: "Urban Affairs Correspondent, The Bengal Eye",
@@ -423,7 +553,7 @@ export const newsArticles: NewsArticle[] = [
 <p>Union Minister Sarbananda Sonowal called the milestone "a testament to India's emergence as a global trade powerhouse" and announced that the government would fast-track approval for two additional berths at JNPT to further increase capacity to 10 million TEU by 2027.</p>
 
 <p>The port's success is part of the broader Sagarmala Programme, which has invested ₹6 lakh crore in port modernisation, coastal roads, and inland waterways since 2016. India's overall merchandise exports in 2024 crossed $800 billion for the first time, aided by the improved port infrastructure.</p>`,
-    category: categories[2],
+    category: categories[4],
     author: "Kiran Patil",
     authorAvatar: "https://picsum.photos/seed/author19/100/100",
     authorBio: "Trade & Logistics Correspondent, The Bengal Eye Mumbai Bureau",
@@ -449,7 +579,7 @@ export const newsArticles: NewsArticle[] = [
 <p>Chief Minister Himanta Biswa Sarma, who undertook an aerial survey of the affected regions on Thursday, said the government had pre-positioned 1.8 lakh food packets, drinking water, and medical supplies at 340 relief camps across the state. The Indian Army and Air Force have been requisitioned for search and rescue in inaccessible areas.</p>
 
 <p>The State Disaster Management Authority reports that at least 38 people have died, while over 2.1 lakh hectares of cropland — primarily paddy, jute, and vegetables — has been destroyed, threatening the livelihoods of hundreds of thousands of farming families.</p>`,
-    category: categories[2],
+    category: categories[4],
     author: "Dipankar Baruah",
     authorAvatar: "https://picsum.photos/seed/author20/100/100",
     authorBio: "Disaster & Environment Reporter, The Bengal Eye Northeast Bureau",
@@ -475,7 +605,7 @@ export const newsArticles: NewsArticle[] = [
 <p>MMRDA Commissioner SVR Srinivas said the bridge had already catalysed investment of over ₹45,000 crore in the Navi Mumbai region, including a new international airport, an information technology park, and expanded SEEPZ facilities. "Atal Setu is not just a bridge. It is a growth engine for the entire Mumbai Metropolitan Region," he said.</p>
 
 <p>The Maharashtra government is now planning a second sea bridge — the Mumbai–Alibaug Multi-Modal Corridor — that would extend connectivity further south, connecting Mumbai to the Raigad coastal belt in under 35 minutes.</p>`,
-    category: categories[2],
+    category: categories[4],
     author: "Suresh Kamat",
     authorAvatar: "https://picsum.photos/seed/author21/100/100",
     authorBio: "Infrastructure Correspondent, The Bengal Eye",
@@ -501,7 +631,7 @@ export const newsArticles: NewsArticle[] = [
 <p>Despite the improvement, Delhi continues to rank among the world's most polluted capitals. The city recorded Severe AQI (above 400) on 18 days in 2024 — down from 34 days in 2023 — but air quality experts caution that the gains could be partially reversed if the La Niña weather pattern brings calmer winter winds in 2025.</p>
 
 <p>Environment Minister Gopal Rai announced an expanded real-time AQI monitoring network, with 200 new sensors being installed across all 272 wards. A new AI-powered pollution forecasting system, developed with IIT Delhi, will provide 72-hour advance warnings to allow pre-emptive GRAP restrictions.</p>`,
-    category: categories[2],
+    category: categories[4],
     author: "Dr. Kavitha Nair",
     authorAvatar: "https://picsum.photos/seed/author22/100/100",
     authorBio: "Environment Reporter, The Bengal Eye",
@@ -516,12 +646,13 @@ export const newsArticles: NewsArticle[] = [
 ];
 
 export const breakingNewsItems = [
-  "BREAKING: India Digital Economy Summit pledges $4.1 billion in tech investment — 47 nations participate",
+  "BREAKING: India clinch Champions Trophy 2025 — Rohit Sharma lifts title in farewell ODI",
+  "India Digital Economy Summit pledges $4.1 billion in tech investment — 47 nations participate",
   "Assam floods displace 9 lakh — NDRF deploys 40 teams for relief operations",
   "Delhi Metro Phase 4 construction officially begins — 65 km, 45 new stations by 2028",
   "'Kalki 2.0' crosses ₹1,000 crore box office milestone in 21 days — India's biggest film of 2025",
   "PM Modi unveils ₹25 lakh crore infrastructure masterplan — 50,000 km new highways",
-  "JNPT sets all-time cargo record with 7.2 million TEU in 2024",
+  "Neeraj Chopra shatters national record with 90.18m throw at Diamond League Doha",
 ];
 
 export const mockComments: Comment[] = [
@@ -623,8 +754,11 @@ export function getBreakingArticles(): NewsArticle[] {
   return newsArticles.filter((a) => a.isBreaking);
 }
 
-export function getRelatedArticles(article: NewsArticle, count: number = 3): NewsArticle[] {
-  return newsArticles.filter((a) => a.category.slug === article.category.slug && a.id !== article.id).slice(0, count);
+export function getRelatedArticles(article: NewsArticle, count: number = 5): NewsArticle[] {
+  const sameCategory = newsArticles.filter((a) => a.category.slug === article.category.slug && a.id !== article.id);
+  if (sameCategory.length >= count) return sameCategory.slice(0, count);
+  const others = newsArticles.filter((a) => a.category.slug !== article.category.slug && a.id !== article.id);
+  return [...sameCategory, ...others].slice(0, count);
 }
 
 export function searchArticles(query: string): NewsArticle[] {

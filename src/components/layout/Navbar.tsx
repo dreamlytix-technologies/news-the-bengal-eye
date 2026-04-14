@@ -37,13 +37,6 @@ export default function Navbar() {
               href="#"
               className="text-gray-400 hover:text-white transition-colors text-xs"
             >
-              EN
-            </a>
-            <span className="text-gray-600">|</span>
-            <a
-              href="#"
-              className="text-gray-400 hover:text-white transition-colors text-xs"
-            >
               বাংলা
             </a>
             <span className="text-gray-600">|</span>
@@ -100,7 +93,7 @@ export default function Navbar() {
         {/* Logo */}
         <Link href="/" className="flex flex-col leading-none group">
           <span
-            className="text-3xl sm:text-4xl font-black tracking-tight text-[#111827] group-hover:text-[#C41E3A] transition-colors"
+            className="text-2xl sm:text-3xl font-black tracking-tight text-[#111827] group-hover:text-[#C41E3A] transition-colors"
             style={{ fontFamily: "var(--font-playfair)" }}
           >
             The Bengal Eye
@@ -153,33 +146,6 @@ export default function Navbar() {
             </svg>
           </button>
 
-          {/* Admin link */}
-          <Link
-            href="/admin"
-            className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 bg-[#C41E3A] text-white text-xs font-semibold rounded hover:bg-[#9B1530] transition-colors"
-          >
-            <svg
-              className="w-3.5 h-3.5"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"
-              />
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
-              />
-            </svg>
-            Admin
-          </Link>
-
           {/* Mobile menu toggle */}
           <button
             onClick={() => setMenuOpen(!menuOpen)}
@@ -231,7 +197,7 @@ export default function Navbar() {
               placeholder="Search news, topics, people..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="flex-1 px-4 py-2.5 border border-gray-200 rounded-lg text-sm text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#C41E3A] focus:border-transparent"
+              className="flex-1 px-4 py-2.5 border border-gray-200 rounded-lg text-sm text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-gray-300 focus:border-transparent"
               autoFocus
             />
             <button
@@ -243,24 +209,6 @@ export default function Navbar() {
           </form>
         </div>
       )}
-
-      {/* Category strip (desktop) */}
-      <div className="hidden lg:block bg-[#1F2937] border-t border-gray-700">
-        <div className="max-w-7xl mx-auto px-4">
-          <div className="flex items-center gap-0 overflow-x-auto">
-            {categories.map((cat) => (
-              <Link
-                key={cat.slug}
-                href={`/category/${cat.slug}`}
-                className="px-4 py-2.5 text-xs font-semibold text-gray-300 hover:text-white hover:bg-white/10 transition-colors whitespace-nowrap tracking-wide uppercase"
-                style={{ borderBottom: `2px solid ${cat.color}00` }}
-              >
-                {cat.name}
-              </Link>
-            ))}
-          </div>
-        </div>
-      </div>
 
       {/* Mobile menu */}
       {menuOpen && (
@@ -287,15 +235,6 @@ export default function Navbar() {
                 {cat.name}
               </Link>
             ))}
-            <div className="border-t border-gray-100 pt-2 mt-1">
-              <Link
-                href="/admin"
-                onClick={() => setMenuOpen(false)}
-                className="px-3 py-2.5 text-sm font-medium text-[#C41E3A] hover:bg-red-50 rounded transition-colors flex items-center gap-2"
-              >
-                Admin Panel
-              </Link>
-            </div>
           </nav>
         </div>
       )}

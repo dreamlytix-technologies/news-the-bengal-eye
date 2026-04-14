@@ -60,9 +60,9 @@ export default function AdminCategoriesPage() {
   return (
     <div className="flex-1">
       {/* Header */}
-      <div className="bg-white border-b border-gray-200 px-6 py-4 sticky top-0 z-10 flex items-center justify-between">
+      <div className="bg-white border-b border-gray-200 px-4 py-3 sticky top-0 z-10 flex items-center justify-between">
         <div>
-          <h1 className="text-xl font-bold text-gray-900" style={{ fontFamily: "var(--font-playfair)" }}>
+          <h1 className="text-base font-bold text-gray-900" style={{ fontFamily: "var(--font-playfair)" }}>
             Categories
           </h1>
           <p className="text-xs text-gray-500 mt-0.5">{cats.length} categories total</p>
@@ -82,14 +82,14 @@ export default function AdminCategoriesPage() {
         </button>
       </div>
 
-      <div className="p-6">
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="p-4">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 lg:gap-6">
           {/* Category list */}
           <div className="lg:col-span-2 space-y-3">
             {cats.map((cat) => (
               <div
                 key={cat.slug}
-                className="bg-white rounded-xl p-5 shadow-sm border border-gray-100 flex items-center gap-4 group hover:shadow-md transition-shadow"
+                className="bg-white rounded-xl p-5 shadow-sm border border-gray-100 flex items-center gap-3 group hover:shadow-md transition-shadow"
               >
                 {/* Color indicator */}
                 <div
@@ -164,7 +164,7 @@ export default function AdminCategoriesPage() {
                       }))
                     }
                     placeholder="e.g. Business"
-                    className="mt-1 w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#C41E3A]"
+                    className="mt-1 w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-gray-300"
                   />
                 </div>
                 <div>
@@ -179,7 +179,7 @@ export default function AdminCategoriesPage() {
                       type="text"
                       value={form.slug}
                       onChange={(e) => setForm((f) => ({ ...f, slug: e.target.value }))}
-                      className="flex-1 px-3 py-2 border border-gray-200 rounded-r-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#C41E3A]"
+                      className="flex-1 px-3 py-2 border border-gray-200 rounded-r-lg text-sm focus:outline-none focus:ring-1 focus:ring-gray-300"
                     />
                   </div>
                 </div>
@@ -192,7 +192,7 @@ export default function AdminCategoriesPage() {
                     value={form.description}
                     onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
                     placeholder="Brief description..."
-                    className="mt-1 w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#C41E3A] resize-none"
+                    className="mt-1 w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-gray-300 resize-none"
                   />
                 </div>
                 <div>

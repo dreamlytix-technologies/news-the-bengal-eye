@@ -15,10 +15,6 @@ function formatDate(dateStr: string) {
   });
 }
 
-function formatViews(views: number) {
-  if (views >= 1000) return `${(views / 1000).toFixed(1)}k`;
-  return views.toString();
-}
 
 export default function NewsCard({ article, variant = "default" }: NewsCardProps) {
   const categoryStyle = {
@@ -29,7 +25,7 @@ export default function NewsCard({ article, variant = "default" }: NewsCardProps
   if (variant === "hero") {
     return (
       <Link href={`/news/${article.slug}`} className="group block relative overflow-hidden rounded-xl news-card">
-        <div className="relative w-full aspect-[16/9]">
+        <div className="relative w-full aspect-[16/9] sm:aspect-[21/9]">
           <Image
             src={article.image}
             alt={article.title}
@@ -46,7 +42,7 @@ export default function NewsCard({ article, variant = "default" }: NewsCardProps
           )}
           <div className="absolute bottom-0 left-0 right-0 p-6">
             <h2
-              className="mt-3 text-xl sm:text-2xl lg:text-3xl font-bold text-white leading-tight line-clamp-3"
+              className="mt-3 text-lg sm:text-xl lg:text-2xl font-bold text-white leading-tight line-clamp-3"
               style={{ fontFamily: "var(--font-playfair)" }}
             >
               {article.title}
@@ -56,10 +52,6 @@ export default function NewsCard({ article, variant = "default" }: NewsCardProps
               <span>{article.author}</span>
               <span>·</span>
               <span>{formatDate(article.date)}</span>
-              <span>·</span>
-              <span>{article.readTime} min read</span>
-              <span>·</span>
-              <span>{formatViews(article.views)} views</span>
             </div>
           </div>
         </div>
@@ -89,7 +81,8 @@ export default function NewsCard({ article, variant = "default" }: NewsCardProps
           >
             {article.title}
           </h3>
-          <p className="mt-1 text-xs text-gray-500">{formatDate(article.date)}</p>
+          <p className="mt-1 text-xs text-gray-500 line-clamp-2">{article.excerpt}</p>
+          <p className="mt-1 text-xs text-gray-400">{formatDate(article.date)}</p>
         </div>
       </Link>
     );
@@ -115,7 +108,7 @@ export default function NewsCard({ article, variant = "default" }: NewsCardProps
             {article.title}
           </h4>
           <p className="text-xs text-gray-500 mt-1">
-            {formatViews(article.views)} views · {formatDate(article.date)}
+            {formatDate(article.date)}
           </p>
         </div>
       </Link>
@@ -160,7 +153,7 @@ export default function NewsCard({ article, variant = "default" }: NewsCardProps
   // Default card
   return (
     <Link href={`/news/${article.slug}`} className="group block bg-white rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-shadow news-card">
-      <div className="relative w-full aspect-[21/9]">
+      <div className="relative w-full aspect-[16/9] sm:aspect-[21/9]">
         <Image
           src={article.image}
           alt={article.title}
@@ -175,9 +168,6 @@ export default function NewsCard({ article, variant = "default" }: NewsCardProps
         )}
       </div>
       <div className="p-4">
-        <div className="flex items-center justify-end mb-2">
-          <span className="text-xs text-gray-400">{article.readTime} min read</span>
-        </div>
         <h3
           className="text-base font-bold text-gray-900 leading-snug line-clamp-2 group-hover:text-[#C41E3A] transition-colors"
           style={{ fontFamily: "var(--font-playfair)" }}
@@ -187,11 +177,7 @@ export default function NewsCard({ article, variant = "default" }: NewsCardProps
         <p className="mt-2 text-xs text-gray-500 line-clamp-2">{article.excerpt}</p>
         <div className="mt-3 pt-3 border-t border-gray-100 flex items-center justify-between text-xs text-gray-400">
           <span className="font-medium text-gray-600">{article.author}</span>
-          <div className="flex items-center gap-2">
-            <span>{formatDate(article.date)}</span>
-            <span>·</span>
-            <span>{formatViews(article.views)} views</span>
-          </div>
+          <span>{formatDate(article.date)}</span>
         </div>
       </div>
     </Link>

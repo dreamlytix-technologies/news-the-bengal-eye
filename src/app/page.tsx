@@ -14,10 +14,12 @@ import {
 export default function HomePage() {
   const featured = getFeaturedArticles();
   const heroArticle = featured[0] ?? newsArticles[0];
-  const heroSecondary = featured.slice(1, 3);
+  const heroSecondary = featured.slice(1, 2);
   const latestNews = newsArticles.slice(0, 3);
   const trending = getTrendingArticles(4);
   const sportsArticles = getArticlesByCategory("sports").slice(0, 4);
+  const technologyArticles = getArticlesByCategory("technology").slice(0, 4);
+  const politicsArticles = getArticlesByCategory("politics").slice(0, 4);
   const socialArticles = getArticlesByCategory("social-media").slice(0, 3);
   const localArticles = getArticlesByCategory("local-news").slice(0, 3);
 
@@ -35,29 +37,22 @@ export default function HomePage() {
               <NewsCard article={heroArticle} variant="hero" />
             </div>
             {/* Secondary featured */}
-            <div className="flex flex-col gap-5">
+            <div className="flex flex-col">
               {(heroSecondary.length > 0
                 ? heroSecondary
-                : newsArticles.slice(1, 3)
+                : newsArticles.slice(1, 2)
               ).map((a) => (
-                <NewsCard key={a.id} article={a} variant="hero" />
+                <div key={a.id} className="h-full [&>a]:h-full [&>a>div]:h-full [&>a>div]:aspect-auto">
+                  <NewsCard article={a} variant="hero" />
+                </div>
               ))}
             </div>
           </div>
         </section>
 
-        {/* ── AD BANNER ── */}
-        <div className="max-w-7xl mx-auto px-4 mb-4">
-          <div className="w-full h-20 bg-gradient-to-r from-gray-100 to-gray-200 rounded-xl border border-gray-200 flex items-center justify-center">
-            <p className="text-xs text-gray-400 font-medium tracking-widest uppercase">
-              Advertisement — Google AdSense
-            </p>
-          </div>
-        </div>
-
-        {/* ── LATEST NEWS + TRENDING SIDEBAR ── */}
+{/* ── LATEST NEWS + TRENDING SIDEBAR ── */}
         <section className="max-w-7xl mx-auto px-4 py-4">
-          <div className="grid grid-cols-1 lg:grid-cols-4 gap-8 items-stretch">
+          <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 lg:gap-8 items-stretch">
             {/* Latest articles grid */}
             <div className="lg:col-span-3 flex flex-col">
               <div className="flex items-center gap-3 mb-5">
@@ -107,7 +102,7 @@ export default function HomePage() {
                       className="group flex items-start gap-3 py-3 border-b border-gray-100 last:border-0 hover:pl-0.5 transition-all"
                     >
                       <span
-                        className="text-2xl font-black text-gray-200 leading-none flex-shrink-0 group-hover:text-[#C41E3A] transition-colors"
+                        className="text-2xl font-black text-[#C41E3A] leading-none flex-shrink-0"
                         style={{ fontFamily: "var(--font-playfair)" }}
                       >
                         {String(i + 1).padStart(2, "0")}
@@ -119,10 +114,7 @@ export default function HomePage() {
                         >
                           {article.title}
                         </h4>
-                        <p className="text-[11px] text-gray-400 mt-0.5">
-                          {article.views.toLocaleString()} views
-                        </p>
-                      </div>
+                        </div>
                     </Link>
                   ))}
                 </div>
@@ -138,6 +130,22 @@ export default function HomePage() {
           slug="sports"
           color="#DC2626"
           articles={sportsArticles}
+        />
+
+        {/* ── POLITICS SECTION ── */}
+        <CategorySection
+          title="Politics"
+          slug="politics"
+          color="#E67E22"
+          articles={politicsArticles}
+        />
+
+        {/* ── TECHNOLOGY SECTION ── */}
+        <CategorySection
+          title="Technology"
+          slug="technology"
+          color="#2563EB"
+          articles={technologyArticles}
         />
 
         {/* ── SOCIAL MEDIA + LOCAL NEWS SIDE BY SIDE ── */}
@@ -213,14 +221,6 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* ── BOTTOM AD ── */}
-        <div className="max-w-7xl mx-auto px-4 py-4">
-          <div className="w-full h-20 bg-gradient-to-r from-gray-100 to-gray-200 rounded-xl border border-gray-200 flex items-center justify-center">
-            <p className="text-xs text-gray-400 font-medium tracking-widest uppercase">
-              Advertisement — 728 × 90 Leaderboard
-            </p>
-          </div>
-        </div>
       </main>
 
       <Footer />

@@ -22,12 +22,21 @@ function SearchResults() {
       ? results
       : results.filter((a) => a.category.slug === selectedCategory);
 
-  const popularSearches = ["Politics", "Cricket", "Technology", "Delhi Metro", "Economy", "Farmers"];
+  const popularSearches = [
+    "Politics",
+    "Cricket",
+    "Technology",
+    "Delhi Metro",
+    "Economy",
+    "Farmers",
+  ];
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
     setQuery(inputValue);
-    router.push(`/search?q=${encodeURIComponent(inputValue)}`, { scroll: false });
+    router.push(`/search?q=${encodeURIComponent(inputValue)}`, {
+      scroll: false,
+    });
   };
 
   useEffect(() => {
@@ -48,7 +57,10 @@ function SearchResults() {
           >
             {query ? `Results for "${query}"` : "Search The Bengal Eye"}
           </h1>
-          <form onSubmit={handleSearch} className="flex gap-3 max-w-2xl mx-auto">
+          <form
+            onSubmit={handleSearch}
+            className="flex gap-3 max-w-2xl mx-auto"
+          >
             <div className="flex-1 relative">
               <svg
                 className="w-5 h-5 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2"
@@ -56,14 +68,19 @@ function SearchResults() {
                 stroke="currentColor"
                 viewBox="0 0 24 24"
               >
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+                />
               </svg>
               <input
                 type="text"
                 value={inputValue}
                 onChange={(e) => setInputValue(e.target.value)}
                 placeholder="Search for news, topics, people..."
-                className="w-full pl-11 pr-4 py-3.5 rounded-xl bg-white text-gray-800 text-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#C41E3A]"
+                className="w-full pl-11 pr-4 py-3.5 rounded-xl bg-white text-gray-800 text-sm placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-gray-300"
                 autoFocus
               />
             </div>
@@ -78,7 +95,9 @@ function SearchResults() {
           {/* Popular searches */}
           {!query && (
             <div className="mt-5 flex flex-wrap justify-center gap-2">
-              <span className="text-xs text-gray-500 self-center">Popular:</span>
+              <span className="text-xs text-gray-500 self-center">
+                Popular:
+              </span>
               {popularSearches.map((term) => (
                 <button
                   key={term}
@@ -97,7 +116,7 @@ function SearchResults() {
         </div>
       </div>
 
-      <main className="flex-1 max-w-7xl mx-auto px-4 py-8 w-full">
+      <main className="flex-1 max-w-7xl mx-auto px-4 py-4 w-full">
         {query && (
           <>
             {/* Filter bar */}
@@ -113,7 +132,9 @@ function SearchResults() {
                 All ({results.length})
               </button>
               {categories.map((cat) => {
-                const count = results.filter((a) => a.category.slug === cat.slug).length;
+                const count = results.filter(
+                  (a) => a.category.slug === cat.slug,
+                ).length;
                 if (count === 0) return null;
                 return (
                   <button
@@ -139,10 +160,22 @@ function SearchResults() {
             {/* Results */}
             {filteredResults.length === 0 ? (
               <div className="text-center py-20">
-                <svg className="w-16 h-16 text-gray-200 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                <svg
+                  className="w-16 h-16 text-gray-200 mx-auto mb-4"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={1}
+                    d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+                  />
                 </svg>
-                <p className="text-xl font-semibold text-gray-700 mb-2">No results found</p>
+                <p className="text-xl font-semibold text-gray-700 mb-2">
+                  No results found
+                </p>
                 <p className="text-gray-400 text-sm mb-6">
                   Try different keywords or browse by category
                 </p>
@@ -162,12 +195,20 @@ function SearchResults() {
             ) : (
               <>
                 <p className="text-sm text-gray-500 mb-6">
-                  Found <span className="font-semibold text-gray-800">{filteredResults.length}</span> results for{" "}
+                  Found{" "}
+                  <span className="font-semibold text-gray-800">
+                    {filteredResults.length}
+                  </span>{" "}
+                  results for{" "}
                   <span className="font-semibold text-gray-800">"{query}"</span>
                 </p>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
                   {filteredResults.map((article) => (
-                    <NewsCard key={article.id} article={article} variant="default" />
+                    <NewsCard
+                      key={article.id}
+                      article={article}
+                      variant="default"
+                    />
                   ))}
                 </div>
               </>
@@ -179,13 +220,20 @@ function SearchResults() {
           <div>
             <div className="flex items-center gap-3 mb-6">
               <div className="w-1 h-6 bg-[#C41E3A] rounded-full" />
-              <h2 className="text-xl font-bold text-gray-900" style={{ fontFamily: "var(--font-playfair)" }}>
+              <h2
+                className="text-xl font-bold text-gray-900"
+                style={{ fontFamily: "var(--font-playfair)" }}
+              >
                 Latest Stories
               </h2>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
               {newsArticles.slice(0, 9).map((article) => (
-                <NewsCard key={article.id} article={article} variant="default" />
+                <NewsCard
+                  key={article.id}
+                  article={article}
+                  variant="default"
+                />
               ))}
             </div>
           </div>
@@ -199,11 +247,13 @@ function SearchResults() {
 
 export default function SearchPage() {
   return (
-    <Suspense fallback={
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="w-8 h-8 border-4 border-[#C41E3A] border-t-transparent rounded-full animate-spin" />
-      </div>
-    }>
+    <Suspense
+      fallback={
+        <div className="min-h-screen flex items-center justify-center">
+          <div className="w-8 h-8 border-4 border-[#C41E3A] border-t-transparent rounded-full animate-spin" />
+        </div>
+      }
+    >
       <SearchResults />
     </Suspense>
   );

@@ -6,7 +6,7 @@ export default function Footer() {
     <footer className="bg-[#0D1117] text-gray-300">
       {/* Unified minimal footer */}
       <div className="max-w-7xl mx-auto px-4 py-10">
-        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-8">
+        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
           {/* Brand */}
           <div className="text-center lg:text-left max-w-md">
             <Link href="/" className="inline-block">
@@ -44,7 +44,7 @@ export default function Footer() {
               <input
                 type="email"
                 placeholder="your@email.com"
-                className="bg-transparent text-sm text-white placeholder-gray-500 focus:outline-none w-48"
+                className="bg-transparent text-sm text-white placeholder-gray-500 focus:outline-none w-full sm:w-48"
               />
               <button
                 type="submit"
