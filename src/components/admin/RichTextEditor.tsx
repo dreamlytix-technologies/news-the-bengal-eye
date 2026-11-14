@@ -12,6 +12,8 @@ import Highlight from "@tiptap/extension-highlight";
 interface RichTextEditorProps {
   content: string;
   onChange: (html: string) => void;
+  /** Opens a media picker; call insert(url) with the chosen image. Falls back to a URL prompt. */
+  onPickImage?: (insert: (url: string, alt?: string) => void) => void;
 }
 
 function ToolbarButton({
@@ -41,7 +43,7 @@ function ToolbarButton({
   );
 }
 
-export default function RichTextEditor({ content, onChange }: RichTextEditorProps) {
+export default function RichTextEditor({ content, onChange, onPickImage }: RichTextEditorProps) {
   const editor = useEditor({
     immediatelyRender: false,
     extensions: [
@@ -62,7 +64,7 @@ export default function RichTextEditor({ content, onChange }: RichTextEditorProp
         types: ["heading", "paragraph"],
       }),
       Placeholder.configure({
-        placeholder: "Start writing your article...",
+        placeholder: "খবরটি এখানে লিখতে শুরু করুন…",
       }),
     ],
     content,
@@ -78,6 +80,10 @@ export default function RichTextEditor({ content, onChange }: RichTextEditorProp
   if (!editor) return null;
 
   const addImage = () => {
+    if (onPickImage) {
+      onPickImage((src, alt) => editor.chain().focus().setImage({ src, alt }).run());
+      return;
+    }
     const url = prompt("Enter image URL:");
     if (url) {
       editor.chain().focus().setImage({ src: url }).run();

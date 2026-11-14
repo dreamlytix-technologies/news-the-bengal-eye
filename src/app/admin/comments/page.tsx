@@ -1,298 +1,251 @@
 "use client";
 
 import { useState } from "react";
-import Image from "next/image";
 import Link from "next/link";
-import { mockComments } from "@/lib/data";
+import Image from "next/image";
+import { canOptimize } from "@/lib/images";
 import Pagination from "@/components/admin/Pagination";
+import { useAdmin, useLoad } from "@/components/admin/AdminContext";
+import { Badge, Button, ConfirmDialog, EmptyState, ErrorState, LoadingState, Modal, PageHeader, SearchInput, useDebounced, inputClass } from "@/components/admin/ui";
+import { api, qs } from "@/lib/client-api";
+import { enDateTime } from "@/lib/format";
+import type { Comment, Paginated } from "@/types";
 
-export default function AdminCommentsPage() {
-  const [comments, setComments] = useState([...mockComments]);
-  const [filter, setFilter] = useState("all");
+type Counts = { all: number; pending: number; approved: number; spam: number };
+const PER_PAGE = 20;
+const TABS: { key: string; label: string; countKey: keyof Counts }[] = [
+  { key: "", label: "All", countKey: "all" },
+  { key: "pending", label: "Pending", countKey: "pending" },
+  { key: "approved", label: "Approved", countKey: "approved" },
+  { key: "spam", label: "Spam", countKey: "spam" },
+];
+
+export default function CommentsPage() {
+  const { toast, refreshCounts } = useAdmin();
+  const [status, setStatus] = useState("pending");
+  const [search, setSearch] = useState("");
+  const q = useDebounced(search);
   const [page, setPage] = useState(1);
-  const [confirmAction, setConfirmAction] = useState<{ type: "approve" | "delete"; id: string; name: string } | null>(null);
-  const [replyTo, setReplyTo] = useState<{ id: string; name: string; content: string } | null>(null);
-  const [replyText, setReplyText] = useState("");
+  const [selected, setSelected] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [replyTo, setReplyTo] = useState<Comment | null>(null);
+  const [reply, setReply] = useState("");
+  const [confirm, setConfirm] = useState<null | { ids?: string[]; allPending?: boolean; action: string; title: string }>(null);
 
-  const filtered = comments.filter((c) => {
-    if (filter === "all") return true;
-    if (filter === "pending") return !c.isApproved;
-    if (filter === "approved") return c.isApproved;
-    return true;
-  });
+  const list = useLoad(
+    () => api<Paginated<Comment> & { counts: Counts }>(`/api/admin/comments${qs({ status, q, page, limit: PER_PAGE })}`),
+    [status, q, page],
+  );
+  const items = list.data?.items ?? [];
+  const allSelected = items.length > 0 && items.every((c) => selected.includes(c.id));
 
-  const pending = comments.filter((c) => !c.isApproved).length;
-  const perPage = 50;
-  const totalPages = Math.max(1, Math.ceil(filtered.length / perPage));
-  const paginated = filtered.slice((page - 1) * perPage, page * perPage);
-
-  const approve = (id: string) => {
-    setComments((prev) => prev.map((c) => (c.id === id ? { ...c, isApproved: true } : c)));
-    setConfirmAction(null);
+  const done = (msg: string) => {
+    toast(msg);
+    setSelected([]);
+    setConfirm(null);
+    list.reload();
+    refreshCounts();
   };
 
-  const remove = (id: string) => {
-    setComments((prev) => prev.filter((c) => c.id !== id));
-    setConfirmAction(null);
+  const setOne = async (c: Comment, s: Comment["status"]) => {
+    try {
+      await api(`/api/admin/comments/${c.id}`, { method: "PATCH", json: { status: s } });
+      done(s === "approved" ? "Comment approved" : s === "spam" ? "Marked as spam" : "Moved to pending");
+    } catch (e) {
+      toast((e as Error).message, "error");
+    }
   };
 
-  const approveAll = () =>
-    setComments((prev) => prev.map((c) => (!c.isApproved ? { ...c, isApproved: true } : c)));
+  const bulk = async (action: string, opts: { ids?: string[]; allPending?: boolean }) => {
+    setBusy(true);
+    try {
+      const r = await api<{ affected: number }>("/api/admin/comments/bulk", { method: "POST", json: { action, ...opts } });
+      done(`${r.affected} comment(s) updated`);
+    } catch (e) {
+      toast((e as Error).message, "error");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const deleteOne = async (id: string) => {
+    setBusy(true);
+    try {
+      await api(`/api/admin/comments/${id}`, { method: "DELETE" });
+      done("Comment deleted");
+    } catch (e) {
+      toast((e as Error).message, "error");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const sendReply = async () => {
+    if (!replyTo) return;
+    setBusy(true);
+    try {
+      await api(`/api/admin/comments/${replyTo.id}`, { method: "PATCH", json: { reply } });
+      setReplyTo(null);
+      done(reply ? "Reply published (comment approved)" : "Reply removed");
+    } catch (e) {
+      toast((e as Error).message, "error");
+    } finally {
+      setBusy(false);
+    }
+  };
 
   return (
     <div className="flex-1 flex flex-col h-full">
-      {/* Header */}
-      <div className="bg-white border-b border-gray-200 px-4 py-3 sticky top-0 z-10 flex items-center justify-between flex-shrink-0">
-        <div>
-          <h1 className="text-base font-bold text-gray-900" style={{ fontFamily: "var(--font-playfair)" }}>
-            Comments
-          </h1>
-          <p className="text-[10px] text-gray-500 mt-0.5">
-            {pending > 0 ? (
-              <span className="text-amber-600 font-medium">{pending} pending approval</span>
-            ) : (
-              "All comments reviewed"
+      <PageHeader
+        title="Comments"
+        subtitle={list.data ? `${list.data.counts.pending} awaiting moderation` : "Loading…"}
+        actions={
+          <>
+            <SearchInput
+              value={search}
+              onChange={(v) => {
+                setSearch(v);
+                setPage(1);
+              }}
+              placeholder="Search name, email or text…"
+            />
+            {!!list.data?.counts.pending && (
+              <Button onClick={() => setConfirm({ allPending: true, action: "approve", title: `Approve all ${list.data!.counts.pending} pending comments?` })}>
+                Approve all pending
+              </Button>
             )}
-          </p>
-        </div>
-        {pending > 0 && (
+          </>
+        }
+      />
+
+      <div className="px-4 pt-3 flex flex-wrap items-center gap-1.5">
+        {TABS.map((t) => (
           <button
-            onClick={approveAll}
-            className="px-3 py-1.5 bg-green-600 text-white text-xs font-medium rounded-lg hover:bg-green-700 transition-colors"
+            key={t.key}
+            onClick={() => {
+              setStatus(t.key);
+              setPage(1);
+              setSelected([]);
+            }}
+            className={`px-3 py-1 rounded-full text-[11px] font-medium border ${
+              status === t.key ? "bg-gray-900 text-white border-gray-900" : "bg-white text-gray-600 border-gray-200 hover:bg-gray-50"
+            }`}
           >
-            Approve All ({pending})
+            {t.label} <span className="opacity-60">{list.data?.counts[t.countKey] ?? ""}</span>
           </button>
+        ))}
+        {selected.length > 0 && (
+          <div className="flex items-center gap-1.5 ml-auto px-2 py-1 bg-red-50 border border-red-200 rounded-lg">
+            <span className="text-[11px] font-medium text-red-700 mr-1">{selected.length} selected</span>
+            <Button variant="ghost" className="!px-2 !py-0.5" disabled={busy} onClick={() => bulk("approve", { ids: selected })}>Approve</Button>
+            <Button variant="ghost" className="!px-2 !py-0.5" disabled={busy} onClick={() => bulk("spam", { ids: selected })}>Spam</Button>
+            <Button variant="ghost" className="!px-2 !py-0.5 !text-red-600" disabled={busy} onClick={() => setConfirm({ ids: selected, action: "delete", title: `Delete ${selected.length} comment(s)?` })}>
+              Delete
+            </Button>
+          </div>
         )}
       </div>
 
-      {/* Table area - scrollable */}
-      <div className="flex-1 overflow-auto p-4 pb-0">
-        <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead className="bg-gray-50 border-b border-gray-200 sticky top-0 z-[5]">
-                <tr>
-                  <th className="px-3 py-2.5 text-left text-[10px] font-semibold text-gray-500 uppercase tracking-wider">
-                    User
-                  </th>
-                  <th className="px-3 py-2.5 text-left text-[10px] font-semibold text-gray-500 uppercase tracking-wider">
-                    Comment
-                  </th>
-                  <th className="px-3 py-2.5 text-left text-[10px] font-semibold text-gray-500 uppercase tracking-wider hidden md:table-cell">
-                    Article
-                  </th>
-                  <th className="px-3 py-2.5 text-left text-[10px] font-semibold text-gray-500 uppercase tracking-wider hidden sm:table-cell">
-                    Date
-                  </th>
-                  <th className="px-3 py-2.5 text-center">
-                    <select
-                      value={filter}
-                      onChange={(e) => { setFilter(e.target.value); setPage(1); }}
-                      className="text-[10px] font-semibold text-gray-500 uppercase tracking-wider bg-transparent border border-gray-200 rounded px-1.5 py-1 focus:outline-none focus:ring-1 focus:ring-gray-300 cursor-pointer"
-                    >
-                      <option value="all">All Status</option>
-                      <option value="pending">Pending</option>
-                      <option value="approved">Approved</option>
-                    </select>
-                  </th>
-                  <th className="px-3 py-2.5 text-right text-[10px] font-semibold text-gray-500 uppercase tracking-wider">
-                    Actions
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-50">
-                {paginated.map((c) => (
-                  <tr
-                    key={c.id}
-                    className={`hover:bg-gray-50/50 transition-colors ${!c.isApproved ? "bg-amber-50/30" : ""}`}
-                  >
-                    <td className="px-3 py-2.5">
-                      <div className="flex items-center gap-2">
-                        <Image
-                          src={c.avatar}
-                          alt={c.name}
-                          width={28}
-                          height={28}
-                          className="rounded-full object-cover ring-1 ring-gray-100"
-                        />
-                        <div>
-                          <p className="text-[11px] font-semibold text-gray-900">{c.name}</p>
-                          <p className="text-[9px] text-gray-400">{c.email}</p>
-                        </div>
-                      </div>
-                    </td>
-                    <td className="px-3 py-2.5 max-w-md">
-                      <p className="text-[11px] text-gray-600 leading-relaxed">{c.content}</p>
-                    </td>
-                    <td className="px-3 py-2.5 hidden md:table-cell">
-                      <Link
-                        href={`/news/${c.newsId}`}
-                        className="text-[11px] text-[#C41E3A] hover:underline line-clamp-2 max-w-[150px] block"
-                      >
-                        {c.newsTitle}
-                      </Link>
-                    </td>
-                    <td className="px-3 py-2.5 hidden sm:table-cell">
-                      <span className="text-[11px] text-gray-400 whitespace-nowrap">{c.date}</span>
-                    </td>
-                    <td className="px-3 py-2.5 text-center">
-                      <span
-                        className={`text-[9px] font-bold px-2 py-0.5 rounded-full whitespace-nowrap ${
-                          c.isApproved ? "bg-green-100 text-green-700" : "bg-amber-100 text-amber-700"
-                        }`}
-                      >
-                        {c.isApproved ? "Approved" : "Pending"}
-                      </span>
-                    </td>
-                    <td className="px-3 py-2.5">
-                      <div className="flex items-center justify-end gap-0.5">
-                        {!c.isApproved && (
-                          <button
-                            onClick={() => setConfirmAction({ type: "approve", id: c.id, name: c.name })}
-                            className="p-1 text-gray-400 hover:text-green-600 hover:bg-green-50 rounded transition-colors"
-                            title="Approve"
-                          >
-                            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                            </svg>
-                          </button>
-                        )}
-                        <button
-                          onClick={() => setReplyTo({ id: c.id, name: c.name, content: c.content })}
-                          className="p-1 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded transition-colors"
-                          title="Reply"
-                        >
-                          <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6" />
-                          </svg>
-                        </button>
-                        <button
-                          onClick={() => setConfirmAction({ type: "delete", id: c.id, name: c.name })}
-                          className="p-1 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded transition-colors"
-                          title="Delete"
-                        >
-                          <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                          </svg>
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-
-          {filtered.length === 0 && (
-            <div className="py-10 text-center">
-              <svg className="w-10 h-10 text-gray-200 mx-auto mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
-              </svg>
-              <p className="text-gray-400 text-xs">No comments match your filter</p>
+      <div className="flex-1 overflow-auto p-4">
+        {list.error ? (
+          <ErrorState message={list.error} onRetry={list.reload} />
+        ) : list.loading && !list.data ? (
+          <LoadingState />
+        ) : items.length === 0 ? (
+          <EmptyState message="No comments here." />
+        ) : (
+          <div className="bg-white rounded-xl shadow-sm border border-gray-100 divide-y divide-gray-50">
+            <div className="px-4 py-2 flex items-center gap-2 text-[10px] text-gray-500">
+              <input type="checkbox" checked={allSelected} onChange={() => setSelected(allSelected ? [] : items.map((c) => c.id))} aria-label="Select all" />
+              Select all on this page
             </div>
-          )}
-        </div>
+            {items.map((c) => (
+              <div key={c.id} className="px-4 py-3 flex gap-3">
+                <input type="checkbox" className="mt-1" checked={selected.includes(c.id)} onChange={() => setSelected((s) => (s.includes(c.id) ? s.filter((x) => x !== c.id) : [...s, c.id]))} aria-label="Select" />
+                <div className="relative w-8 h-8 rounded-full overflow-hidden flex-shrink-0 bg-gray-100">
+                  <Image src={c.avatar} unoptimized={!canOptimize(c.avatar)} alt="" fill className="object-cover" sizes="32px" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-xs font-semibold text-gray-900">{c.name}</span>
+                    <span className="text-[10px] text-gray-400">{c.email}</span>
+                    <Badge color={c.status === "approved" ? "green" : c.status === "spam" ? "red" : "amber"}>{c.status}</Badge>
+                    <span className="text-[10px] text-gray-400 ml-auto">{enDateTime(c.date)}</span>
+                  </div>
+                  <p className="text-xs text-gray-700 mt-1 leading-relaxed whitespace-pre-line">{c.content}</p>
+                  {c.articleSlug && (
+                    <Link href={`/news/${c.articleSlug}#comments`} target="_blank" className="text-[10px] text-blue-600 hover:underline mt-1 inline-block">
+                      on: {c.articleTitle}
+                    </Link>
+                  )}
+                  {c.reply && (
+                    <div className="mt-2 pl-3 border-l-2 border-[#C41E3A] text-[11px] text-gray-600">
+                      <span className="font-semibold text-gray-800">{c.repliedBy}:</span> {c.reply}
+                    </div>
+                  )}
+                  <div className="flex gap-3 mt-2 text-[10px] font-medium">
+                    {c.status !== "approved" && (
+                      <button onClick={() => setOne(c, "approved")} className="text-emerald-600 hover:underline">Approve</button>
+                    )}
+                    {c.status === "approved" && (
+                      <button onClick={() => setOne(c, "pending")} className="text-amber-600 hover:underline">Unapprove</button>
+                    )}
+                    {c.status !== "spam" && (
+                      <button onClick={() => setOne(c, "spam")} className="text-gray-500 hover:underline">Spam</button>
+                    )}
+                    <button
+                      onClick={() => {
+                        setReplyTo(c);
+                        setReply(c.reply);
+                      }}
+                      className="text-blue-600 hover:underline"
+                    >
+                      {c.reply ? "Edit reply" : "Reply"}
+                    </button>
+                    <button onClick={() => setConfirm({ ids: [c.id], action: "delete-one", title: "Delete this comment?" })} className="text-red-600 hover:underline">
+                      Delete
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
-      <Pagination page={page} totalPages={totalPages} totalItems={filtered.length} perPage={perPage} label="comments" onPageChange={setPage} />
-
-      {/* Confirmation Popup */}
-      {confirmAction && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl w-full max-w-sm shadow-xl">
-            <div className="p-6 text-center">
-              <div
-                className={`w-12 h-12 rounded-full flex items-center justify-center mx-auto mb-4 ${
-                  confirmAction.type === "approve" ? "bg-green-100" : "bg-red-100"
-                }`}
-              >
-                {confirmAction.type === "approve" ? (
-                  <svg className="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                  </svg>
-                ) : (
-                  <svg className="w-6 h-6 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                  </svg>
-                )}
-              </div>
-              <h3 className="text-base font-bold text-gray-900 mb-1" style={{ fontFamily: "var(--font-playfair)" }}>
-                {confirmAction.type === "approve" ? "Approve Comment?" : "Delete Comment?"}
-              </h3>
-              <p className="text-xs text-gray-500">
-                {confirmAction.type === "approve"
-                  ? `Are you sure you want to approve the comment by "${confirmAction.name}"? It will be visible to all readers.`
-                  : `Are you sure you want to delete the comment by "${confirmAction.name}"? This action cannot be undone.`}
-              </p>
-            </div>
-            <div className="px-6 pb-5 flex items-center justify-center gap-3">
-              <button
-                onClick={() => setConfirmAction(null)}
-                className="px-4 py-2 text-xs font-medium text-gray-600 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={() => confirmAction.type === "approve" ? approve(confirmAction.id) : remove(confirmAction.id)}
-                className={`px-4 py-2 text-xs font-medium text-white rounded-lg transition-colors ${
-                  confirmAction.type === "approve" ? "bg-green-600 hover:bg-green-700" : "bg-red-600 hover:bg-red-700"
-                }`}
-              >
-                {confirmAction.type === "approve" ? "Yes, Approve" : "Yes, Delete"}
-              </button>
-            </div>
-          </div>
-        </div>
+      {list.data && list.data.total > PER_PAGE && (
+        <Pagination page={page} totalPages={list.data.totalPages} totalItems={list.data.total} perPage={PER_PAGE} label="comments" onPageChange={setPage} />
       )}
 
-      {/* Reply Popup */}
       {replyTo && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl w-full max-w-md shadow-xl">
-            <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
-              <h3 className="text-sm font-bold text-gray-900" style={{ fontFamily: "var(--font-playfair)" }}>
-                Reply to {replyTo.name}
-              </h3>
-              <button
-                onClick={() => { setReplyTo(null); setReplyText(""); }}
-                className="text-gray-400 hover:text-gray-600 transition-colors"
-              >
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                </svg>
-              </button>
-            </div>
-            <div className="p-5 space-y-3">
-              <div className="bg-gray-50 rounded-lg p-3">
-                <p className="text-[10px] text-gray-400 uppercase tracking-wider mb-1">Original comment</p>
-                <p className="text-xs text-gray-600 leading-relaxed">{replyTo.content}</p>
-              </div>
-              <textarea
-                rows={4}
-                placeholder="Write your reply..."
-                value={replyText}
-                onChange={(e) => setReplyText(e.target.value)}
-                className="w-full px-3 py-2 border border-gray-200 rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-gray-300 resize-none leading-relaxed"
-                autoFocus
-              />
-            </div>
-            <div className="px-5 pb-4 flex items-center justify-end gap-2">
-              <button
-                onClick={() => { setReplyTo(null); setReplyText(""); }}
-                className="px-3 py-1.5 text-xs font-medium text-gray-600 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={() => { setReplyTo(null); setReplyText(""); }}
-                disabled={!replyText.trim()}
-                className="px-3 py-1.5 text-xs font-medium text-white bg-[#C41E3A] rounded-lg hover:bg-[#9B1530] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                Send Reply
-              </button>
-            </div>
-          </div>
-        </div>
+        <Modal
+          title={`Reply to ${replyTo.name}`}
+          onClose={() => setReplyTo(null)}
+          footer={
+            <>
+              <Button variant="secondary" onClick={() => setReplyTo(null)}>Cancel</Button>
+              <Button loading={busy} onClick={sendReply}>{reply ? "Publish reply" : "Remove reply"}</Button>
+            </>
+          }
+        >
+          <p className="text-[11px] text-gray-500 mb-2 p-2 bg-gray-50 rounded">&ldquo;{replyTo.content}&rdquo;</p>
+          <textarea rows={4} className={`${inputClass} resize-none`} value={reply} onChange={(e) => setReply(e.target.value)} placeholder="আপনার উত্তর লিখুন…" />
+          <p className="text-[10px] text-gray-400 mt-1">Replying approves the comment. The reply appears under it on the article page.</p>
+        </Modal>
+      )}
+
+      {confirm && (
+        <ConfirmDialog
+          title={confirm.title}
+          message={confirm.action.startsWith("delete") ? "Deleted comments cannot be recovered." : "All pending comments will become visible on the site."}
+          confirmLabel={confirm.action.startsWith("delete") ? "Delete" : "Approve all"}
+          danger={confirm.action.startsWith("delete")}
+          loading={busy}
+          onConfirm={() =>
+            confirm.action === "delete-one" ? deleteOne(confirm.ids![0]) : bulk(confirm.action, { ids: confirm.ids, allPending: confirm.allPending })
+          }
+          onCancel={() => setConfirm(null)}
+        />
       )}
     </div>
   );

@@ -1,45 +1,52 @@
 import type { Metadata } from "next";
-import { Playfair_Display, DM_Sans } from "next/font/google";
+import { Noto_Serif_Bengali, Hind_Siliguri } from "next/font/google";
+import { getSettings } from "@/lib/services/site";
+import { isIndexable } from "@/lib/env";
 import "./globals.css";
 
-const playfair = Playfair_Display({
-  subsets: ["latin"],
+// Bengali-first typefaces. The CSS variable names are kept from the original design
+// (--font-playfair = headline serif, --font-dm = UI sans) so existing styles keep working.
+const serif = Noto_Serif_Bengali({
+  subsets: ["bengali", "latin"],
   variable: "--font-playfair",
   display: "swap",
-  weight: ["400", "500", "600", "700", "800", "900"],
+  // Variable font: one file covers every weight used (500–900) instead of six static files.
 });
 
-const dmSans = DM_Sans({
-  subsets: ["latin"],
+const sans = Hind_Siliguri({
+  subsets: ["bengali", "latin"],
   variable: "--font-dm",
   display: "swap",
-  weight: ["300", "400", "500", "600", "700"],
+  // Only the weights the UI uses (normal, medium, semibold, bold).
+  weight: ["400", "500", "600", "700"],
 });
 
-export const metadata: Metadata = {
-  title: {
-    default: "The Bengal Eye — আমার আপনার কথা | Bengal's Newsroom",
-    template: "%s | The Bengal Eye",
-  },
-  description:
-    "Bengal's ground-rooted news portal — sports, social media and local stories from every corner of Bengal and India.",
-  keywords: ["Bengal news", "the bengal eye", "breaking news", "bengali news", "local news", "sports", "social media"],
-  openGraph: {
-    type: "website",
-    locale: "en_IN",
-    siteName: "The Bengal Eye",
-    title: "The Bengal Eye — আমার আপনার কথা",
-    description: "Bengal's ground-rooted news portal. Real stories from every corner.",
-  },
-};
+export const dynamic = "force-dynamic";
 
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export async function generateMetadata(): Promise<Metadata> {
+  const s = await getSettings();
+  return {
+    metadataBase: new URL(s.siteUrl || "http://localhost:3000"),
+    title: { default: s.defaultMetaTitle || s.siteName, template: `%s | ${s.siteName}` },
+    description: s.defaultMetaDescription || s.siteDescription,
+    keywords: ["বাংলা খবর", "দ্য বেঙ্গল আই", "ব্রেকিং নিউজ", "কলকাতা", "পশ্চিমবঙ্গ", "খেলা", "রাজনীতি"],
+    icons: s.faviconUrl ? { icon: s.faviconUrl } : undefined,
+    openGraph: {
+      type: "website",
+      locale: "bn_IN",
+      siteName: s.siteName,
+      title: s.defaultMetaTitle || s.siteName,
+      description: s.defaultMetaDescription || s.siteDescription,
+    },
+    alternates: { types: { "application/rss+xml": "/rss.xml" } },
+    // UAT/staging pages carry noindex; only SITE_ENV=production is indexable.
+    robots: isIndexable() ? undefined : { index: false, follow: false },
+  };
+}
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${playfair.variable} ${dmSans.variable}`}>
+    <html lang="bn" className={`${serif.variable} ${sans.variable}`}>
       <body className="min-h-screen flex flex-col bg-[#F9F8F6]">{children}</body>
     </html>
   );

@@ -1,260 +1,148 @@
-"use client";
-
-import { useState, useEffect, Suspense } from "react";
-import { useSearchParams, useRouter } from "next/navigation";
-import Navbar from "@/components/layout/Navbar";
-import Footer from "@/components/layout/Footer";
-import NewsCard from "@/components/news/NewsCard";
+import type { Metadata } from "next";
 import Link from "next/link";
-import { searchArticles, categories, newsArticles } from "@/lib/data";
+import NewsCard from "@/components/news/NewsCard";
+import PageLinks from "@/components/news/PageLinks";
+import { listPublicArticles } from "@/lib/services/articles";
+import { getCategories } from "@/lib/services/site";
+import { toBnDigits } from "@/lib/format";
 
-function SearchResults() {
-  const searchParams = useSearchParams();
-  const router = useRouter();
-  const initialQuery = searchParams.get("q") ?? "";
-  const [query, setQuery] = useState(initialQuery);
-  const [inputValue, setInputValue] = useState(initialQuery);
-  const [selectedCategory, setSelectedCategory] = useState("all");
+const PER_PAGE = 12;
+const POPULAR = ["ক্রিকেট", "কলকাতা", "দুর্গাপুজো", "মেট্রো", "বাজেট", "মোহনবাগান"];
 
-  const results = searchArticles(query);
-  const filteredResults =
-    selectedCategory === "all"
-      ? results
-      : results.filter((a) => a.category.slug === selectedCategory);
+type Props = { searchParams: Promise<{ q?: string; category?: string; page?: string }> };
 
-  const popularSearches = [
-    "Politics",
-    "Cricket",
-    "Technology",
-    "Delhi Metro",
-    "Economy",
-    "Farmers",
-  ];
+export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
+  const q = ((await searchParams).q ?? "").trim();
+  return { title: q ? `"${q}" — অনুসন্ধানের ফল` : "খবর খুঁজুন", robots: { index: false } };
+}
 
-  const handleSearch = (e: React.FormEvent) => {
-    e.preventDefault();
-    setQuery(inputValue);
-    router.push(`/search?q=${encodeURIComponent(inputValue)}`, {
-      scroll: false,
-    });
+export default async function SearchPage({ searchParams }: Props) {
+  const sp = await searchParams;
+  const q = (sp.q ?? "").trim().slice(0, 100);
+  const page = Math.max(1, Number(sp.page) || 1);
+  const selected = sp.category ?? "";
+
+  const [categories, results, all] = await Promise.all([
+    getCategories(),
+    listPublicArticles({ q: q || undefined, category: selected || undefined, page, limit: PER_PAGE }),
+    q ? listPublicArticles({ q, limit: 100 }) : Promise.resolve(null),
+  ]);
+  const counts: Record<string, number> = {};
+  for (const a of all?.items ?? []) counts[a.category.slug] = (counts[a.category.slug] ?? 0) + 1;
+  const pill = (active: boolean) =>
+    `px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap transition-colors ${
+      active ? "text-white" : "bg-white text-gray-600 border border-gray-200 hover:border-gray-400"
+    }`;
+  const filterHref = (cat?: string) => {
+    const s = new URLSearchParams();
+    if (q) s.set("q", q);
+    if (cat) s.set("category", cat);
+    return `/search?${s.toString()}`;
   };
 
-  useEffect(() => {
-    setQuery(initialQuery);
-    setInputValue(initialQuery);
-  }, [initialQuery]);
-
   return (
-    <div className="min-h-screen flex flex-col">
-      <Navbar />
-
-      {/* Search hero */}
+    <>
       <div className="bg-[#111827] py-12">
         <div className="max-w-4xl mx-auto px-4 text-center">
-          <h1
-            className="text-3xl font-black text-white mb-6"
-            style={{ fontFamily: "var(--font-playfair)" }}
-          >
-            {query ? `Results for "${query}"` : "Search The Bengal Eye"}
+          <h1 className="text-2xl sm:text-3xl font-black text-white mb-6" style={{ fontFamily: "var(--font-playfair)" }}>
+            {q ? `“${q}” — অনুসন্ধানের ফল` : "দ্য বেঙ্গল আই-তে খবর খুঁজুন"}
           </h1>
-          <form
-            onSubmit={handleSearch}
-            className="flex gap-3 max-w-2xl mx-auto"
-          >
+          <form action="/search" method="get" className="flex gap-3 max-w-2xl mx-auto">
             <div className="flex-1 relative">
-              <svg
-                className="w-5 h-5 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-                />
+              <svg className="w-5 h-5 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
               </svg>
               <input
-                type="text"
-                value={inputValue}
-                onChange={(e) => setInputValue(e.target.value)}
-                placeholder="Search for news, topics, people..."
+                type="search"
+                name="q"
+                defaultValue={q}
+                placeholder="খবর, বিষয় বা ব্যক্তির নাম…"
                 className="w-full pl-11 pr-4 py-3.5 rounded-xl bg-white text-gray-800 text-sm placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-gray-300"
-                autoFocus
               />
             </div>
-            <button
-              type="submit"
-              className="px-6 py-3.5 bg-[#C41E3A] text-white font-semibold rounded-xl text-sm hover:bg-[#9B1530] transition-colors"
-            >
-              Search
+            <button type="submit" className="px-6 py-3.5 bg-[#C41E3A] text-white font-semibold rounded-xl text-sm hover:bg-[#9B1530] transition-colors">
+              খুঁজুন
             </button>
           </form>
-
-          {/* Popular searches */}
-          {!query && (
+          {!q && (
             <div className="mt-5 flex flex-wrap justify-center gap-2">
-              <span className="text-xs text-gray-500 self-center">
-                Popular:
-              </span>
-              {popularSearches.map((term) => (
-                <button
+              <span className="text-xs text-gray-500 self-center">জনপ্রিয়:</span>
+              {POPULAR.map((term) => (
+                <Link
                   key={term}
-                  onClick={() => {
-                    setInputValue(term);
-                    setQuery(term);
-                    router.push(`/search?q=${encodeURIComponent(term)}`);
-                  }}
+                  href={`/search?q=${encodeURIComponent(term)}`}
                   className="px-3 py-1.5 bg-gray-700 text-gray-300 text-xs rounded-full hover:bg-[#C41E3A] hover:text-white transition-colors"
                 >
                   {term}
-                </button>
+                </Link>
               ))}
             </div>
           )}
         </div>
       </div>
 
-      <main className="flex-1 max-w-7xl mx-auto px-4 py-4 w-full">
-        {query && (
-          <>
-            {/* Filter bar */}
-            <div className="flex items-center gap-3 mb-6 overflow-x-auto pb-2">
-              <button
-                onClick={() => setSelectedCategory("all")}
-                className={`px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap transition-colors ${
-                  selectedCategory === "all"
-                    ? "bg-[#C41E3A] text-white"
-                    : "bg-white text-gray-600 border border-gray-200 hover:border-[#C41E3A]"
-                }`}
-              >
-                All ({results.length})
-              </button>
-              {categories.map((cat) => {
-                const count = results.filter(
-                  (a) => a.category.slug === cat.slug,
-                ).length;
-                if (count === 0) return null;
-                return (
-                  <button
-                    key={cat.slug}
-                    onClick={() => setSelectedCategory(cat.slug)}
-                    className={`px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap transition-colors ${
-                      selectedCategory === cat.slug
-                        ? "text-white"
-                        : "bg-white text-gray-600 border border-gray-200 hover:border-gray-400"
-                    }`}
-                    style={
-                      selectedCategory === cat.slug
-                        ? { background: cat.color }
-                        : undefined
-                    }
-                  >
-                    {cat.name} ({count})
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Results */}
-            {filteredResults.length === 0 ? (
-              <div className="text-center py-20">
-                <svg
-                  className="w-16 h-16 text-gray-200 mx-auto mb-4"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
+      <main className="flex-1 max-w-7xl mx-auto px-4 py-6 w-full">
+        {q && (
+          <div className="flex items-center gap-3 mb-6 overflow-x-auto pb-2">
+            <Link href={filterHref()} className={pill(!selected)} style={!selected ? { background: "#C41E3A" } : undefined}>
+              সব ({toBnDigits(all?.total ?? 0)})
+            </Link>
+            {categories.map((cat) =>
+              counts[cat.slug] ? (
+                <Link
+                  key={cat.slug}
+                  href={filterHref(cat.slug)}
+                  className={pill(selected === cat.slug)}
+                  style={selected === cat.slug ? { background: cat.color } : undefined}
                 >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={1}
-                    d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-                  />
-                </svg>
-                <p className="text-xl font-semibold text-gray-700 mb-2">
-                  No results found
-                </p>
-                <p className="text-gray-400 text-sm mb-6">
-                  Try different keywords or browse by category
-                </p>
-                <div className="flex flex-wrap justify-center gap-3">
-                  {categories.map((cat) => (
-                    <Link
-                      key={cat.slug}
-                      href={`/category/${cat.slug}`}
-                      className="px-4 py-2 rounded-full text-sm font-medium transition-colors"
-                      style={{ background: cat.bgColor, color: cat.color }}
-                    >
-                      {cat.name}
-                    </Link>
-                  ))}
-                </div>
-              </div>
-            ) : (
-              <>
-                <p className="text-sm text-gray-500 mb-6">
-                  Found{" "}
-                  <span className="font-semibold text-gray-800">
-                    {filteredResults.length}
-                  </span>{" "}
-                  results for{" "}
-                  <span className="font-semibold text-gray-800">"{query}"</span>
-                </p>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-                  {filteredResults.map((article) => (
-                    <NewsCard
-                      key={article.id}
-                      article={article}
-                      variant="default"
-                    />
-                  ))}
-                </div>
-              </>
+                  {cat.name} ({toBnDigits(counts[cat.slug])})
+                </Link>
+              ) : null,
             )}
-          </>
+          </div>
         )}
 
-        {!query && (
-          <div>
-            <div className="flex items-center gap-3 mb-6">
-              <div className="w-1 h-6 bg-[#C41E3A] rounded-full" />
-              <h2
-                className="text-xl font-bold text-gray-900"
-                style={{ fontFamily: "var(--font-playfair)" }}
-              >
-                Latest Stories
-              </h2>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-              {newsArticles.slice(0, 9).map((article) => (
-                <NewsCard
-                  key={article.id}
-                  article={article}
-                  variant="default"
-                />
+        {results.items.length === 0 ? (
+          <div className="text-center py-20">
+            <p className="text-xl font-semibold text-gray-700 mb-2">কোনো ফল পাওয়া যায়নি</p>
+            <p className="text-gray-400 text-sm mb-6">অন্য শব্দ দিয়ে চেষ্টা করুন অথবা বিভাগ অনুযায়ী দেখুন</p>
+            <div className="flex flex-wrap justify-center gap-3">
+              {categories.map((cat) => (
+                <Link
+                  key={cat.slug}
+                  href={`/category/${cat.slug}`}
+                  className="px-4 py-2 rounded-full text-sm font-medium"
+                  style={{ background: cat.bgColor, color: cat.color }}
+                >
+                  {cat.name}
+                </Link>
               ))}
             </div>
           </div>
+        ) : (
+          <>
+            {q ? (
+              <p className="text-sm text-gray-500 mb-6">
+                “<span className="font-semibold text-gray-800">{q}</span>” লিখে{" "}
+                <span className="font-semibold text-gray-800">{toBnDigits(results.total)}</span>টি খবর পাওয়া গেছে
+              </p>
+            ) : (
+              <div className="flex items-center gap-3 mb-6">
+                <div className="w-1 h-6 bg-[#C41E3A] rounded-full" />
+                <h2 className="text-xl font-bold text-gray-900" style={{ fontFamily: "var(--font-playfair)" }}>
+                  সব খবর
+                </h2>
+              </div>
+            )}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+              {results.items.map((article) => (
+                <NewsCard key={article.id} article={article} variant="default" />
+              ))}
+            </div>
+            <PageLinks page={page} totalPages={results.totalPages} basePath="/search" params={{ q, category: selected }} />
+          </>
         )}
       </main>
-
-      <Footer />
-    </div>
-  );
-}
-
-export default function SearchPage() {
-  return (
-    <Suspense
-      fallback={
-        <div className="min-h-screen flex items-center justify-center">
-          <div className="w-8 h-8 border-4 border-[#C41E3A] border-t-transparent rounded-full animate-spin" />
-        </div>
-      }
-    >
-      <SearchResults />
-    </Suspense>
+    </>
   );
 }

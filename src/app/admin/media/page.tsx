@@ -1,521 +1,276 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import { useRef, useState } from "react";
 import Image from "next/image";
+import { canOptimize } from "@/lib/images";
+import Pagination from "@/components/admin/Pagination";
+import { uploadFiles } from "@/components/admin/MediaPicker";
+import { useAdmin, useLoad } from "@/components/admin/AdminContext";
+import { Button, Card, ConfirmDialog, EmptyState, ErrorState, Field, inputClass, LoadingState, Modal, PageHeader, SearchInput, useDebounced } from "@/components/admin/ui";
+import { api, qs } from "@/lib/client-api";
+import { enDate, formatBytes } from "@/lib/format";
+import type { MediaItem, Paginated } from "@/types";
 
-interface MediaItem {
-  id: string;
-  name: string;
-  url: string;
-  size: string;
-  dimensions: string;
-  uploadedBy: string;
-  uploadedAt: string;
-  type: string;
-}
+const PER_PAGE = 48;
 
-const initialMedia: MediaItem[] = [
-  { id: "m1", name: "champions-trophy.jpg", url: "https://picsum.photos/seed/champ/800/450", size: "1.2 MB", dimensions: "1200x675", uploadedBy: "Aritra Ghosh", uploadedAt: "2026-04-12", type: "image/jpeg" },
-  { id: "m2", name: "kolkata-skyline.jpg", url: "https://picsum.photos/seed/kolkata/800/450", size: "2.4 MB", dimensions: "1920x1080", uploadedBy: "Sneha Roy", uploadedAt: "2026-04-11", type: "image/jpeg" },
-  { id: "m3", name: "durga-puja-2026.jpg", url: "https://picsum.photos/seed/durga/800/450", size: "1.8 MB", dimensions: "1600x900", uploadedBy: "Aritra Ghosh", uploadedAt: "2026-04-10", type: "image/jpeg" },
-  { id: "m4", name: "eden-gardens-test.jpg", url: "https://picsum.photos/seed/eden/800/450", size: "3.1 MB", dimensions: "2400x1350", uploadedBy: "Rahul Sen", uploadedAt: "2026-04-09", type: "image/jpeg" },
-  { id: "m5", name: "howrah-bridge-night.jpg", url: "https://picsum.photos/seed/howrah/800/450", size: "0.9 MB", dimensions: "1200x800", uploadedBy: "Sneha Roy", uploadedAt: "2026-04-08", type: "image/jpeg" },
-  { id: "m6", name: "bengal-floods-relief.jpg", url: "https://picsum.photos/seed/floods/800/450", size: "1.5 MB", dimensions: "1400x788", uploadedBy: "Aritra Ghosh", uploadedAt: "2026-04-07", type: "image/jpeg" },
-  { id: "m7", name: "cm-press-meet.jpg", url: "https://picsum.photos/seed/press/800/450", size: "0.7 MB", dimensions: "1024x576", uploadedBy: "Rahul Sen", uploadedAt: "2026-04-06", type: "image/jpeg" },
-  { id: "m8", name: "sundarbans-tiger.jpg", url: "https://picsum.photos/seed/tiger/800/450", size: "2.0 MB", dimensions: "1800x1200", uploadedBy: "Sneha Roy", uploadedAt: "2026-04-05", type: "image/jpeg" },
-  { id: "m9", name: "metro-expansion.jpg", url: "https://picsum.photos/seed/metro/800/450", size: "1.1 MB", dimensions: "1280x720", uploadedBy: "Aritra Ghosh", uploadedAt: "2026-04-04", type: "image/jpeg" },
-  { id: "m10", name: "rabindranath-jayanti.jpg", url: "https://picsum.photos/seed/tagore/800/450", size: "1.6 MB", dimensions: "1500x844", uploadedBy: "Rahul Sen", uploadedAt: "2026-04-03", type: "image/jpeg" },
-  { id: "m11", name: "startup-hub-saltlake.jpg", url: "https://picsum.photos/seed/startup/800/450", size: "0.8 MB", dimensions: "1200x675", uploadedBy: "Sneha Roy", uploadedAt: "2026-04-02", type: "image/jpeg" },
-  { id: "m12", name: "rasgulla-festival.jpg", url: "https://picsum.photos/seed/rasgulla/800/450", size: "1.3 MB", dimensions: "1400x788", uploadedBy: "Aritra Ghosh", uploadedAt: "2026-04-01", type: "image/jpeg" },
-];
-
-export default function AdminMediaPage() {
-  const [media, setMedia] = useState<MediaItem[]>(initialMedia);
-  const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
+export default function MediaPage() {
+  const { toast } = useAdmin();
+  const [search, setSearch] = useState("");
+  const q = useDebounced(search);
+  const [page, setPage] = useState(1);
+  const [view, setView] = useState<"grid" | "list">("grid");
   const [selected, setSelected] = useState<string[]>([]);
-  const [showUploadModal, setShowUploadModal] = useState(false);
-  const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
-  const [showBulkDelete, setShowBulkDelete] = useState(false);
-  const [copiedId, setCopiedId] = useState<string | null>(null);
-
-  // Upload simulation state
   const [uploading, setUploading] = useState(false);
-  const [uploadProgress, setUploadProgress] = useState(0);
-  const [dragOver, setDragOver] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [dragging, setDragging] = useState(false);
+  const [detail, setDetail] = useState<MediaItem | null>(null);
+  const [alt, setAlt] = useState("");
+  const [name, setName] = useState("");
+  const [confirm, setConfirm] = useState<string[] | null>(null);
+  const [busy, setBusy] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
 
-  const toggleSelect = (id: string) => {
-    setSelected((prev) =>
-      prev.includes(id) ? prev.filter((s) => s !== id) : [...prev, id],
-    );
-  };
+  const list = useLoad(() => api<Paginated<MediaItem> & { totalSize: number }>(`/api/admin/media${qs({ q, page, limit: PER_PAGE })}`), [q, page]);
+  const items = list.data?.items ?? [];
 
-  const copyUrl = (item: MediaItem) => {
-    navigator.clipboard.writeText(item.url);
-    setCopiedId(item.id);
-    setTimeout(() => setCopiedId(null), 1500);
-  };
-
-  const handleDelete = (id: string) => {
-    setMedia((prev) => prev.filter((m) => m.id !== id));
-    setSelected((prev) => prev.filter((s) => s !== id));
-    setDeleteTarget(null);
-  };
-
-  const handleBulkDelete = () => {
-    setMedia((prev) => prev.filter((m) => !selected.includes(m.id)));
-    setSelected([]);
-    setShowBulkDelete(false);
-  };
-
-  const simulateUpload = () => {
+  const upload = async (files: FileList | File[] | null) => {
+    const arr = Array.from(files ?? []);
+    if (!arr.length) return;
     setUploading(true);
-    setUploadProgress(0);
-  };
-
-  useEffect(() => {
-    if (!uploading) return;
-    if (uploadProgress >= 100) {
-      const timeout = setTimeout(() => {
-        const newItem: MediaItem = {
-          id: `m${Date.now()}`,
-          name: `upload-${Date.now()}.jpg`,
-          url: `https://picsum.photos/seed/${Date.now()}/800/450`,
-          size: "1.0 MB",
-          dimensions: "1200x675",
-          uploadedBy: "Admin",
-          uploadedAt: new Date().toISOString().split("T")[0],
-          type: "image/jpeg",
-        };
-        setMedia((prev) => [newItem, ...prev]);
-        setUploading(false);
-        setUploadProgress(0);
-        setShowUploadModal(false);
-      }, 400);
-      return () => clearTimeout(timeout);
-    }
-    const interval = setInterval(() => {
-      setUploadProgress((prev) => Math.min(prev + Math.random() * 15 + 5, 100));
-    }, 200);
-    return () => clearInterval(interval);
-  }, [uploading, uploadProgress]);
-
-  const handleFileDrop = (e: React.DragEvent) => {
-    e.preventDefault();
-    setDragOver(false);
-    if (e.dataTransfer.files.length > 0) {
-      simulateUpload();
+    try {
+      const created = await uploadFiles(arr);
+      toast(`${created.length} file(s) uploaded`);
+      setPage(1);
+      list.reload();
+    } catch (e) {
+      toast((e as Error).message, "error");
+    } finally {
+      setUploading(false);
+      if (fileRef.current) fileRef.current.value = "";
     }
   };
 
-  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files.length > 0) {
-      simulateUpload();
+  const open = (m: MediaItem) => {
+    setDetail(m);
+    setAlt(m.alt);
+    setName(m.name);
+  };
+
+  const absUrl = (u: string) => (u.startsWith("http") ? u : `${window.location.origin}${u}`);
+  const copy = async (u: string) => {
+    try {
+      await navigator.clipboard.writeText(absUrl(u));
+      toast("URL copied");
+    } catch {
+      toast("Could not copy — select the URL manually", "error");
     }
   };
 
-  const deleteTargetItem = media.find((m) => m.id === deleteTarget);
+  const saveDetail = async () => {
+    if (!detail) return;
+    setBusy(true);
+    try {
+      await api(`/api/admin/media/${detail.id}`, { method: "PATCH", json: { alt, name } });
+      toast("Saved");
+      setDetail(null);
+      list.reload();
+    } catch (e) {
+      toast((e as Error).message, "error");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const remove = async (ids: string[]) => {
+    setBusy(true);
+    try {
+      await Promise.all(ids.map((id) => api(`/api/admin/media/${id}`, { method: "DELETE" })));
+      toast(`${ids.length} file(s) deleted`);
+      setConfirm(null);
+      setDetail(null);
+      setSelected([]);
+      list.reload();
+    } catch (e) {
+      toast((e as Error).message, "error");
+      list.reload();
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const toggle = (id: string) => setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
 
   return (
-    <div className="flex-1 flex flex-col h-full">
-      {/* Header */}
-      <div className="bg-white border-b border-gray-200 px-4 py-3 flex items-center justify-between sticky top-0 z-10 flex-shrink-0">
-        <div>
-          <h1
-            className="text-base font-bold text-gray-900"
-            style={{ fontFamily: "var(--font-playfair)" }}
-          >
-            Media Library
-          </h1>
-          <p className="text-[10px] text-gray-500 mt-0.5">
-            {media.length} files
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          {selected.length > 0 && (
-            <div className="flex items-center gap-2 px-3 py-1.5 bg-red-50 border border-red-200 rounded-lg">
-              <span className="text-xs font-medium text-red-700">
-                {selected.length} selected
-              </span>
-              <button
-                className="text-xs text-red-600 hover:underline"
-                onClick={() => setShowBulkDelete(true)}
-              >
-                Delete Selected
-              </button>
+    <div
+      className="flex-1 flex flex-col h-full"
+      onDragOver={(e) => {
+        e.preventDefault();
+        setDragging(true);
+      }}
+      onDragLeave={(e) => e.currentTarget === e.target && setDragging(false)}
+      onDrop={(e) => {
+        e.preventDefault();
+        setDragging(false);
+        upload(e.dataTransfer.files);
+      }}
+    >
+      <PageHeader
+        title="Media Library"
+        subtitle={list.data ? `${list.data.total} files · ${formatBytes(list.data.totalSize)} used` : "Loading…"}
+        actions={
+          <>
+            <SearchInput
+              value={search}
+              onChange={(v) => {
+                setSearch(v);
+                setPage(1);
+              }}
+              placeholder="Search file name or alt text…"
+            />
+            <div className="flex border border-gray-200 rounded-lg overflow-hidden text-[11px]">
+              {(["grid", "list"] as const).map((v) => (
+                <button key={v} onClick={() => setView(v)} className={`px-2.5 py-1.5 capitalize ${view === v ? "bg-gray-900 text-white" : "bg-white text-gray-600"}`}>
+                  {v}
+                </button>
+              ))}
             </div>
-          )}
+            {selected.length > 0 && (
+              <Button variant="danger" onClick={() => setConfirm(selected)}>
+                Delete {selected.length}
+              </Button>
+            )}
+            <Button loading={uploading} onClick={() => fileRef.current?.click()}>
+              Upload
+            </Button>
+            <input ref={fileRef} type="file" accept="image/*" multiple className="hidden" onChange={(e) => upload(e.target.files)} />
+          </>
+        }
+      />
 
-          {/* View toggle */}
-          <div className="flex items-center border border-gray-200 rounded-lg overflow-hidden">
-            <button
-              onClick={() => setViewMode("grid")}
-              className={`p-1.5 transition-colors ${viewMode === "grid" ? "bg-gray-100 text-gray-900" : "text-gray-400 hover:text-gray-600"}`}
-              title="Grid view"
-            >
-              <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
-              </svg>
-            </button>
-            <button
-              onClick={() => setViewMode("list")}
-              className={`p-1.5 transition-colors ${viewMode === "list" ? "bg-gray-100 text-gray-900" : "text-gray-400 hover:text-gray-600"}`}
-              title="List view"
-            >
-              <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
-              </svg>
-            </button>
+      <div className="flex-1 overflow-auto p-4 relative">
+        {dragging && (
+          <div className="absolute inset-2 z-20 border-2 border-dashed border-[#C41E3A] bg-red-50/90 rounded-xl flex items-center justify-center text-sm font-semibold text-[#C41E3A] pointer-events-none">
+            Drop images to upload
           </div>
-
-          <button
-            onClick={() => setShowUploadModal(true)}
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-[#C41E3A] text-white text-xs font-medium rounded-lg hover:bg-[#9B1530] transition-colors"
-          >
-            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
-            </svg>
-            Upload
-          </button>
-        </div>
-      </div>
-
-      {/* Content area */}
-      <div className="flex-1 overflow-auto p-4">
-        {viewMode === "grid" ? (
-          /* Grid View */
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
-            {media.map((item) => (
-              <div
-                key={item.id}
-                className={`group rounded-xl overflow-hidden bg-white shadow-sm border transition-all ${
-                  selected.includes(item.id)
-                    ? "ring-2 ring-[#C41E3A] border-transparent"
-                    : "border-gray-100 hover:shadow-md"
-                }`}
-              >
-                <div className="relative aspect-square">
-                  <Image
-                    src={item.url}
-                    alt={item.name}
-                    fill
-                    className="object-cover"
-                    sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
-                  />
-                  {/* Hover overlay */}
-                  <div className="absolute inset-0 bg-black/0 group-hover:bg-black/40 transition-all flex items-center justify-center gap-2 opacity-0 group-hover:opacity-100">
-                    <button
-                      onClick={() => toggleSelect(item.id)}
-                      className="p-1.5 bg-white rounded-lg shadow-sm hover:bg-gray-50 transition-colors"
-                      title="Select"
-                    >
-                      {selected.includes(item.id) ? (
-                        <svg className="w-4 h-4 text-[#C41E3A]" fill="currentColor" viewBox="0 0 24 24">
-                          <path d="M19 3H5a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2V5a2 2 0 00-2-2zm-9 14l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z" />
-                        </svg>
-                      ) : (
-                        <svg className="w-4 h-4 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                        </svg>
-                      )}
-                    </button>
-                    <button
-                      onClick={() => copyUrl(item)}
-                      className="p-1.5 bg-white rounded-lg shadow-sm hover:bg-gray-50 transition-colors"
-                      title="Copy URL"
-                    >
-                      {copiedId === item.id ? (
-                        <svg className="w-4 h-4 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                        </svg>
-                      ) : (
-                        <svg className="w-4 h-4 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
-                        </svg>
-                      )}
-                    </button>
-                    <button
-                      onClick={() => setDeleteTarget(item.id)}
-                      className="p-1.5 bg-white rounded-lg shadow-sm hover:bg-red-50 transition-colors"
-                      title="Delete"
-                    >
-                      <svg className="w-4 h-4 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                      </svg>
-                    </button>
-                  </div>
-                  {/* Selected indicator (always visible) */}
-                  {selected.includes(item.id) && (
-                    <div className="absolute top-2 left-2">
-                      <div className="w-5 h-5 bg-[#C41E3A] rounded-md flex items-center justify-center">
-                        <svg className="w-3 h-3 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
-                        </svg>
-                      </div>
-                    </div>
-                  )}
-                </div>
-                <div className="px-2.5 py-2">
-                  <p className="text-[11px] font-medium text-gray-900 truncate">{item.name}</p>
-                  <p className="text-[9px] text-gray-400 mt-0.5">{item.size}</p>
+        )}
+        {list.error ? (
+          <ErrorState message={list.error} onRetry={list.reload} />
+        ) : list.loading && !list.data ? (
+          <LoadingState />
+        ) : items.length === 0 ? (
+          <EmptyState message="No media yet — drag images here or click Upload." />
+        ) : view === "grid" ? (
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6 gap-3">
+            {items.map((m) => (
+              <div key={m.id} className={`group relative bg-white rounded-lg overflow-hidden border ${selected.includes(m.id) ? "border-[#C41E3A] ring-2 ring-[#C41E3A]" : "border-gray-100"} shadow-sm`}>
+                <button onClick={() => open(m)} className="relative block w-full aspect-video bg-gray-100">
+                  <Image src={m.url} unoptimized={!canOptimize(m.url)} alt={m.alt || m.name} fill className="object-cover" sizes="200px" />
+                </button>
+                <input type="checkbox" checked={selected.includes(m.id)} onChange={() => toggle(m.id)} className="absolute top-1.5 left-1.5 z-10" aria-label="Select" />
+                <div className="px-2 py-1.5">
+                  <p className="text-[10px] font-medium text-gray-800 truncate">{m.name}</p>
+                  <p className="text-[9px] text-gray-400">
+                    {m.width ? `${m.width}×${m.height} · ` : ""}
+                    {m.size ? formatBytes(m.size) : "external"}
+                  </p>
                 </div>
               </div>
             ))}
           </div>
         ) : (
-          /* List View */
-          <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
-            <div className="overflow-x-auto">
-              <table className="w-full">
-                <thead className="bg-gray-50 border-b border-gray-200 sticky top-0 z-[5]">
-                  <tr>
-                    <th className="px-3 py-2.5 text-left text-[10px] font-semibold text-gray-500 uppercase tracking-wider">
-                      Preview
-                    </th>
-                    <th className="px-3 py-2.5 text-left text-[10px] font-semibold text-gray-500 uppercase tracking-wider">
-                      Name
-                    </th>
-                    <th className="px-3 py-2.5 text-left text-[10px] font-semibold text-gray-500 uppercase tracking-wider hidden sm:table-cell">
-                      Size
-                    </th>
-                    <th className="px-3 py-2.5 text-left text-[10px] font-semibold text-gray-500 uppercase tracking-wider hidden md:table-cell">
-                      Dimensions
-                    </th>
-                    <th className="px-3 py-2.5 text-left text-[10px] font-semibold text-gray-500 uppercase tracking-wider hidden lg:table-cell">
-                      Uploaded By
-                    </th>
-                    <th className="px-3 py-2.5 text-left text-[10px] font-semibold text-gray-500 uppercase tracking-wider hidden lg:table-cell">
-                      Date
-                    </th>
-                    <th className="px-3 py-2.5 text-right text-[10px] font-semibold text-gray-500 uppercase tracking-wider">
-                      Actions
-                    </th>
+          <Card className="overflow-x-auto">
+            <table className="w-full">
+              <thead className="bg-gray-50 border-b border-gray-200">
+                <tr className="text-[10px] font-semibold text-gray-500 uppercase tracking-wider text-left">
+                  <th className="px-3 py-2.5 w-8"></th>
+                  <th className="px-3 py-2.5">File</th>
+                  <th className="px-3 py-2.5 hidden md:table-cell">Dimensions</th>
+                  <th className="px-3 py-2.5 hidden md:table-cell">Size</th>
+                  <th className="px-3 py-2.5 hidden lg:table-cell">Uploaded</th>
+                  <th className="px-3 py-2.5 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-50">
+                {items.map((m) => (
+                  <tr key={m.id} className="hover:bg-gray-50">
+                    <td className="px-3 py-2"><input type="checkbox" checked={selected.includes(m.id)} onChange={() => toggle(m.id)} aria-label="Select" /></td>
+                    <td className="px-3 py-2">
+                      <div className="flex items-center gap-2">
+                        <div className="relative w-12 h-8 rounded overflow-hidden bg-gray-100 flex-shrink-0">
+                          <Image src={m.url} unoptimized={!canOptimize(m.url)} alt="" fill className="object-cover" sizes="48px" />
+                        </div>
+                        <span className="text-[11px] text-gray-800 truncate max-w-[200px]">{m.name}</span>
+                      </div>
+                    </td>
+                    <td className="px-3 py-2 text-[11px] text-gray-500 hidden md:table-cell">{m.width ? `${m.width}×${m.height}` : "—"}</td>
+                    <td className="px-3 py-2 text-[11px] text-gray-500 hidden md:table-cell">{m.size ? formatBytes(m.size) : "—"}</td>
+                    <td className="px-3 py-2 text-[11px] text-gray-500 hidden lg:table-cell">{enDate(m.uploadedAt)} · {m.uploadedBy}</td>
+                    <td className="px-3 py-2 text-right text-[10px] font-medium space-x-3 whitespace-nowrap">
+                      <button onClick={() => copy(m.url)} className="text-emerald-600 hover:underline">Copy URL</button>
+                      <button onClick={() => open(m)} className="text-blue-600 hover:underline">Edit</button>
+                      <button onClick={() => setConfirm([m.id])} className="text-red-600 hover:underline">Delete</button>
+                    </td>
                   </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-50">
-                  {media.map((item) => (
-                    <tr
-                      key={item.id}
-                      className={`hover:bg-gray-50 transition-colors ${selected.includes(item.id) ? "bg-red-50/30" : ""}`}
-                    >
-                      <td className="px-3 py-2.5">
-                        <div className="relative w-10 h-10 rounded overflow-hidden flex-shrink-0">
-                          <Image
-                            src={item.url}
-                            alt={item.name}
-                            fill
-                            className="object-cover"
-                            sizes="40px"
-                          />
-                        </div>
-                      </td>
-                      <td className="px-3 py-2.5">
-                        <p className="text-[11px] font-semibold text-gray-900 truncate max-w-[200px]">{item.name}</p>
-                        <p className="text-[9px] text-gray-400 mt-0.5">{item.type}</p>
-                      </td>
-                      <td className="px-3 py-2.5 text-[11px] text-gray-600 hidden sm:table-cell">
-                        {item.size}
-                      </td>
-                      <td className="px-3 py-2.5 text-[11px] text-gray-600 hidden md:table-cell">
-                        {item.dimensions}
-                      </td>
-                      <td className="px-3 py-2.5 text-[11px] text-gray-600 hidden lg:table-cell">
-                        {item.uploadedBy}
-                      </td>
-                      <td className="px-3 py-2.5 text-[11px] text-gray-500 hidden lg:table-cell">
-                        {item.uploadedAt}
-                      </td>
-                      <td className="px-3 py-2.5">
-                        <div className="flex items-center justify-end gap-0.5">
-                          <button
-                            onClick={() => toggleSelect(item.id)}
-                            className={`p-1 rounded transition-colors ${selected.includes(item.id) ? "text-[#C41E3A] bg-red-50" : "text-gray-400 hover:text-gray-600 hover:bg-gray-100"}`}
-                            title="Select"
-                          >
-                            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                            </svg>
-                          </button>
-                          <button
-                            onClick={() => copyUrl(item)}
-                            className="p-1 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded transition-colors"
-                            title="Copy URL"
-                          >
-                            {copiedId === item.id ? (
-                              <svg className="w-3.5 h-3.5 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                              </svg>
-                            ) : (
-                              <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
-                              </svg>
-                            )}
-                          </button>
-                          <button
-                            onClick={() => setDeleteTarget(item.id)}
-                            className="p-1 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded transition-colors"
-                            title="Delete"
-                          >
-                            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                            </svg>
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        )}
-
-        {media.length === 0 && (
-          <div className="py-16 text-center">
-            <svg className="w-12 h-12 text-gray-200 mx-auto mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-            </svg>
-            <p className="text-gray-400 text-xs">No media files yet</p>
-            <button
-              onClick={() => setShowUploadModal(true)}
-              className="mt-3 text-xs text-[#C41E3A] hover:underline font-medium"
-            >
-              Upload your first image
-            </button>
-          </div>
+                ))}
+              </tbody>
+            </table>
+          </Card>
         )}
       </div>
 
-      {/* Upload Modal */}
-      {showUploadModal && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full shadow-xl">
-            <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
-              <h3
-                className="text-sm font-bold text-gray-900"
-                style={{ fontFamily: "var(--font-playfair)" }}
-              >
-                Upload Media
-              </h3>
-              <button
-                onClick={() => {
-                  if (!uploading) {
-                    setShowUploadModal(false);
-                    setUploadProgress(0);
-                  }
-                }}
-                className="text-gray-400 hover:text-gray-600 transition-colors"
-              >
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                </svg>
-              </button>
-            </div>
-            <div className="p-5">
-              {!uploading ? (
-                <div
-                  onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
-                  onDragLeave={() => setDragOver(false)}
-                  onDrop={handleFileDrop}
-                  onClick={() => fileInputRef.current?.click()}
-                  className={`border-2 border-dashed rounded-xl p-10 text-center cursor-pointer transition-colors ${
-                    dragOver
-                      ? "border-[#C41E3A] bg-red-50/50"
-                      : "border-gray-200 hover:border-gray-300 hover:bg-gray-50/50"
-                  }`}
-                >
-                  <svg className="w-10 h-10 text-gray-300 mx-auto mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
-                  </svg>
-                  <p className="text-sm text-gray-600 font-medium">Drop files here or click to browse</p>
-                  <p className="text-[10px] text-gray-400 mt-1">Supports JPG, PNG, GIF, WebP</p>
-                  <input
-                    ref={fileInputRef}
-                    type="file"
-                    accept="image/*"
-                    multiple
-                    onChange={handleFileSelect}
-                    className="hidden"
-                  />
-                </div>
-              ) : (
-                <div className="py-6">
-                  <div className="flex items-center gap-3 mb-4">
-                    <div className="w-8 h-8 rounded-lg bg-gray-100 flex items-center justify-center flex-shrink-0">
-                      <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                      </svg>
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-xs font-medium text-gray-900 truncate">Uploading...</p>
-                      <p className="text-[10px] text-gray-400">{Math.round(uploadProgress)}%</p>
-                    </div>
-                  </div>
-                  <div className="w-full bg-gray-100 rounded-full h-2 overflow-hidden">
-                    <div
-                      className="h-full bg-[#C41E3A] rounded-full transition-all duration-200"
-                      style={{ width: `${uploadProgress}%` }}
-                    />
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
+      {list.data && list.data.total > PER_PAGE && (
+        <Pagination page={page} totalPages={list.data.totalPages} totalItems={list.data.total} perPage={PER_PAGE} label="files" onPageChange={setPage} />
       )}
 
-      {/* Delete confirmation modal */}
-      {deleteTarget && deleteTargetItem && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-sm w-full mx-4 p-6">
-            <h3 className="text-sm font-bold text-gray-900 mb-2">Delete Image?</h3>
-            <p className="text-xs text-gray-600 mb-4 truncate">
-              {deleteTargetItem.name}
-            </p>
-            <div className="flex items-center justify-end gap-2">
-              <button
-                onClick={() => setDeleteTarget(null)}
-                className="text-sm text-gray-600 hover:bg-gray-100 rounded-lg px-4 py-2"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={() => handleDelete(deleteTarget)}
-                className="bg-red-600 text-white text-sm rounded-lg px-4 py-2"
-              >
-                Delete
-              </button>
+      {detail && (
+        <Modal
+          title="Media details"
+          size="lg"
+          onClose={() => setDetail(null)}
+          footer={
+            <>
+              <Button variant="ghost" className="!text-red-600 mr-auto" onClick={() => setConfirm([detail.id])}>Delete</Button>
+              <Button variant="secondary" onClick={() => setDetail(null)}>Close</Button>
+              <Button loading={busy} onClick={saveDetail}>Save</Button>
+            </>
+          }
+        >
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="relative aspect-video bg-gray-100 rounded-lg overflow-hidden">
+              <Image src={detail.url} unoptimized={!canOptimize(detail.url)} alt={detail.alt || detail.name} fill className="object-contain" sizes="400px" />
+            </div>
+            <div className="space-y-3">
+              <Field label="File name">
+                <input className={inputClass} value={name} onChange={(e) => setName(e.target.value)} />
+              </Field>
+              <Field label="Alt text" hint="Describes the image for screen readers and SEO">
+                <input className={inputClass} value={alt} onChange={(e) => setAlt(e.target.value)} />
+              </Field>
+              <Field label="URL">
+                <div className="flex gap-1.5">
+                  <input readOnly className={`${inputClass} font-mono text-[10px]`} value={detail.url} onFocus={(e) => e.target.select()} />
+                  <Button variant="secondary" onClick={() => copy(detail.url)}>Copy</Button>
+                </div>
+              </Field>
+              <dl className="text-[10px] text-gray-500 grid grid-cols-2 gap-1">
+                <dt>Type</dt><dd className="text-gray-800">{detail.type || "—"}</dd>
+                <dt>Dimensions</dt><dd className="text-gray-800">{detail.width ? `${detail.width} × ${detail.height}` : "—"}</dd>
+                <dt>Size</dt><dd className="text-gray-800">{detail.size ? formatBytes(detail.size) : "—"}</dd>
+                <dt>Uploaded</dt><dd className="text-gray-800">{enDate(detail.uploadedAt)} by {detail.uploadedBy}</dd>
+              </dl>
             </div>
           </div>
-        </div>
+        </Modal>
       )}
 
-      {/* Bulk delete modal */}
-      {showBulkDelete && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-sm w-full mx-4 p-6">
-            <h3 className="text-sm font-bold text-gray-900 mb-2">
-              Delete {selected.length} images?
-            </h3>
-            <p className="text-xs text-gray-600 mb-4">
-              This action cannot be undone.
-            </p>
-            <div className="flex items-center justify-end gap-2">
-              <button
-                onClick={() => setShowBulkDelete(false)}
-                className="text-sm text-gray-600 hover:bg-gray-100 rounded-lg px-4 py-2"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={handleBulkDelete}
-                className="bg-red-600 text-white text-sm rounded-lg px-4 py-2"
-              >
-                Delete
-              </button>
-            </div>
-          </div>
-        </div>
+      {confirm && (
+        <ConfirmDialog
+          title={`Delete ${confirm.length} file(s)?`}
+          message="Files are removed from storage. Articles that still use them will show a broken image."
+          confirmLabel="Delete"
+          loading={busy}
+          onConfirm={() => remove(confirm)}
+          onCancel={() => setConfirm(null)}
+        />
       )}
     </div>
   );
