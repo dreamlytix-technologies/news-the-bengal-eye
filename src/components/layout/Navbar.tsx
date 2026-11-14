@@ -1,216 +1,154 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
+import { canOptimize } from "@/lib/images";
+import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
-import { categories } from "@/lib/data";
+import type { Category, SiteSettings } from "@/types";
+import { bnDateLong } from "@/lib/format";
+import { SocialIcon } from "./SocialIcons";
 
-export default function Navbar() {
+export default function Navbar({ categories, settings }: { categories: Category[]; settings: SiteSettings }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  const router = useRouter();
+  const pathname = usePathname();
 
-  const today = new Date().toLocaleDateString("en-IN", {
-    weekday: "long",
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  });
+  const today = bnDateLong(new Date());
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
-    if (searchQuery.trim()) {
-      window.location.href = `/search?q=${encodeURIComponent(searchQuery)}`;
-    }
+    const q = searchQuery.trim();
+    if (!q) return;
+    setSearchOpen(false);
+    router.push(`/search?q=${encodeURIComponent(q)}`);
   };
+
+  const socials = [
+    { key: "facebook", url: settings.facebookUrl, label: "Facebook", hover: "hover:text-[#1877F2]" },
+    { key: "twitter", url: settings.twitterUrl, label: "X", hover: "hover:text-white" },
+    { key: "instagram", url: settings.instagramUrl, label: "Instagram", hover: "hover:text-[#E1306C]" },
+    { key: "youtube", url: settings.youtubeUrl, label: "YouTube", hover: "hover:text-[#FF0000]" },
+  ].filter((s) => s.url);
+
+  const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
+  const linkClass = (href: string) =>
+    `px-3 py-1.5 text-[15px] font-medium transition-colors rounded ${
+      isActive(href) ? "text-[#C41E3A]" : "text-gray-700 hover:text-[#C41E3A]"
+    }`;
 
   return (
     <header className="bg-white sticky top-0 z-50 shadow-sm">
       {/* Top info bar */}
       <div className="bg-[#1F2937] text-white text-xs py-2">
-        <div className="max-w-7xl mx-auto px-4 flex items-center justify-between">
-          <span className="text-gray-400 hidden sm:block">{today}</span>
-          <span className="font-semibold text-[#C41E3A] tracking-widest text-xs uppercase">
-            The Bengal Eye
+        <div className="max-w-7xl mx-auto px-4 flex items-center justify-between gap-3">
+          <span className="text-gray-400 hidden sm:block" suppressHydrationWarning>
+            {today}
           </span>
-          <div className="flex items-center gap-4">
-            <a
-              href="#"
-              className="text-gray-400 hover:text-white transition-colors text-xs"
-            >
-              বাংলা
-            </a>
-            <span className="text-gray-600">|</span>
-            <div className="flex items-center gap-3">
-              {/* Facebook */}
+          <span className="font-semibold text-[#E8475F] tracking-wide text-xs">{settings.tagline}</span>
+          <div className="flex items-center gap-3">
+            {socials.map((s) => (
               <a
-                href="#"
-                className="text-gray-400 hover:text-[#1877F2] transition-colors"
-                aria-label="Facebook"
+                key={s.key}
+                href={s.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={`text-gray-400 transition-colors ${s.hover}`}
+                aria-label={s.label}
               >
-                <svg
-                  className="w-3.5 h-3.5"
-                  fill="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z" />
-                </svg>
+                <SocialIcon name={s.key} className="w-3.5 h-3.5" />
               </a>
-              {/* Twitter/X */}
-              <a
-                href="#"
-                className="text-gray-400 hover:text-white transition-colors"
-                aria-label="Twitter"
-              >
-                <svg
-                  className="w-3.5 h-3.5"
-                  fill="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
-                </svg>
-              </a>
-              {/* YouTube */}
-              <a
-                href="#"
-                className="text-gray-400 hover:text-[#FF0000] transition-colors"
-                aria-label="YouTube"
-              >
-                <svg
-                  className="w-3.5 h-3.5"
-                  fill="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z" />
-                </svg>
-              </a>
-            </div>
+            ))}
           </div>
         </div>
       </div>
 
       {/* Main navbar */}
       <div className="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between">
-        {/* Logo */}
         <Link href="/" className="flex flex-col leading-none group">
-          <span
-            className="text-2xl sm:text-3xl font-black tracking-tight text-[#111827] group-hover:text-[#C41E3A] transition-colors"
-            style={{ fontFamily: "var(--font-playfair)" }}
-          >
-            The Bengal Eye
-          </span>
-          <span className="text-[10px] text-gray-500 tracking-[0.2em] uppercase mt-0.5">
-            আমার আপনার কথা
-          </span>
+          {settings.logoUrl ? (
+            <Image
+              src={settings.logoUrl}
+              alt={settings.siteName}
+              width={240}
+              height={40}
+              sizes="240px"
+              loading="eager"
+              unoptimized={!canOptimize(settings.logoUrl)}
+              className="h-10 w-auto"
+            />
+          ) : (
+            <span
+              className="text-2xl sm:text-3xl font-black tracking-tight text-[#111827] group-hover:text-[#C41E3A] transition-colors"
+              style={{ fontFamily: "var(--font-playfair)" }}
+            >
+              {settings.siteName}
+            </span>
+          )}
+          <span className="text-[11px] text-gray-500 tracking-[0.15em] mt-1">THE BENGAL EYE</span>
         </Link>
 
-        {/* Desktop nav */}
         <nav className="hidden lg:flex items-center gap-1">
-          <Link
-            href="/"
-            className="px-3 py-1.5 text-sm font-medium text-gray-700 hover:text-[#C41E3A] transition-colors rounded"
-          >
-            Home
+          <Link href="/" className={linkClass("/")}>
+            প্রচ্ছদ
           </Link>
           {categories.map((cat) => (
-            <Link
-              key={cat.slug}
-              href={`/category/${cat.slug}`}
-              className="px-3 py-1.5 text-sm font-medium text-gray-700 hover:text-[#C41E3A] transition-colors rounded"
-              style={{ "--hover-color": cat.color } as React.CSSProperties}
-            >
+            <Link key={cat.slug} href={`/category/${cat.slug}`} className={linkClass(`/category/${cat.slug}`)}>
               {cat.name}
             </Link>
           ))}
         </nav>
 
-        {/* Right actions */}
         <div className="flex items-center gap-2">
-          {/* Search toggle */}
           <button
             onClick={() => setSearchOpen(!searchOpen)}
             className="p-2 text-gray-600 hover:text-[#C41E3A] transition-colors rounded-full hover:bg-red-50"
-            aria-label="Search"
+            aria-label="খুঁজুন"
           >
-            <svg
-              className="w-5 h-5"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+          </button>
+          <button
+            onClick={() => setMenuOpen(!menuOpen)}
+            className="lg:hidden p-2 text-gray-700 hover:text-[#C41E3A] transition-colors"
+            aria-label="মেনু"
+          >
+            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path
                 strokeLinecap="round"
                 strokeLinejoin="round"
                 strokeWidth={2}
-                d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+                d={menuOpen ? "M6 18L18 6M6 6l12 12" : "M4 6h16M4 12h16M4 18h16"}
               />
             </svg>
-          </button>
-
-          {/* Mobile menu toggle */}
-          <button
-            onClick={() => setMenuOpen(!menuOpen)}
-            className="lg:hidden p-2 text-gray-700 hover:text-[#C41E3A] transition-colors"
-            aria-label="Menu"
-          >
-            {menuOpen ? (
-              <svg
-                className="w-6 h-6"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M6 18L18 6M6 6l12 12"
-                />
-              </svg>
-            ) : (
-              <svg
-                className="w-6 h-6"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M4 6h16M4 12h16M4 18h16"
-                />
-              </svg>
-            )}
           </button>
         </div>
       </div>
 
-      {/* Search bar dropdown */}
       {searchOpen && (
         <div className="border-t border-gray-100 bg-white px-4 py-3">
-          <form
-            onSubmit={handleSearch}
-            className="max-w-2xl mx-auto flex gap-2"
-          >
+          <form onSubmit={handleSearch} className="max-w-2xl mx-auto flex gap-2">
             <input
-              type="text"
-              placeholder="Search news, topics, people..."
+              type="search"
+              placeholder="খবর, বিষয় বা ব্যক্তির নাম লিখে খুঁজুন…"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="flex-1 px-4 py-2.5 border border-gray-200 rounded-lg text-sm text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-gray-300 focus:border-transparent"
+              className="flex-1 px-4 py-2.5 border border-gray-200 rounded-lg text-sm text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-gray-300"
               autoFocus
             />
             <button
               type="submit"
               className="px-5 py-2.5 bg-[#C41E3A] text-white text-sm font-medium rounded-lg hover:bg-[#9B1530] transition-colors"
             >
-              Search
+              খুঁজুন
             </button>
           </form>
         </div>
       )}
 
-      {/* Mobile menu */}
       {menuOpen && (
         <div className="lg:hidden bg-white border-t border-gray-100 shadow-lg">
           <nav className="max-w-7xl mx-auto px-4 py-3 flex flex-col gap-1">
@@ -219,7 +157,7 @@ export default function Navbar() {
               onClick={() => setMenuOpen(false)}
               className="px-3 py-2.5 text-sm font-medium text-gray-700 hover:text-[#C41E3A] hover:bg-red-50 rounded transition-colors"
             >
-              Home
+              প্রচ্ছদ
             </Link>
             {categories.map((cat) => (
               <Link
@@ -228,10 +166,7 @@ export default function Navbar() {
                 onClick={() => setMenuOpen(false)}
                 className="px-3 py-2.5 text-sm font-medium text-gray-700 hover:bg-red-50 rounded transition-colors flex items-center gap-2"
               >
-                <span
-                  className="w-2 h-2 rounded-full flex-shrink-0"
-                  style={{ background: cat.color }}
-                />
+                <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ background: cat.color }} />
                 {cat.name}
               </Link>
             ))}

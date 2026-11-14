@@ -1,288 +1,240 @@
 "use client";
 
 import { useState } from "react";
-import { categories } from "@/lib/data";
+import Link from "next/link";
+import { useAdmin, useLoad } from "@/components/admin/AdminContext";
+import { Button, Card, ConfirmDialog, EmptyState, ErrorState, Field, inputClass, LoadingState, Modal, PageHeader } from "@/components/admin/ui";
+import { api, ClientApiError } from "@/lib/client-api";
+import { slugify } from "@/lib/format";
+import type { Category } from "@/types";
 
-export default function AdminCategoriesPage() {
-  const [cats, setCats] = useState([...categories]);
-  const [showForm, setShowForm] = useState(false);
-  const [editId, setEditId] = useState<string | null>(null);
-  const [form, setForm] = useState({
-    name: "",
-    slug: "",
-    color: "#C41E3A",
-    description: "",
-  });
+type Draft = { id?: string; name: string; slug: string; description: string; color: string; bgColor: string; order: number };
+const PRESETS = ["#C41E3A", "#16A34A", "#2563EB", "#9333EA", "#EA580C", "#0891B2", "#DB2777", "#CA8A04"];
+const empty: Draft = { name: "", slug: "", description: "", color: "#C41E3A", bgColor: "#FEF2F2", order: 0 };
 
-  const generateSlug = (name: string) =>
-    name.toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, "");
+/** Very light tint of a colour for the badge background. */
+function tint(hex: string) {
+  const n = parseInt(hex.slice(1, 7), 16);
+  const mix = (c: number) => Math.round(c + (255 - c) * 0.9).toString(16).padStart(2, "0");
+  return `#${mix(n >> 16)}${mix((n >> 8) & 255)}${mix(n & 255)}`;
+}
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (editId) {
-      setCats((prev) =>
-        prev.map((c) =>
-          c.slug === editId
-            ? { ...c, name: form.name, slug: form.slug, color: form.color, description: form.description }
-            : c
-        )
-      );
-      setEditId(null);
-    } else {
-      setCats((prev) => [
-        ...prev,
-        {
-          slug: form.slug,
-          name: form.name,
-          color: form.color,
-          bgColor: form.color + "1A",
-          description: form.description,
-          articleCount: 0,
-        },
-      ]);
+export default function CategoriesPage() {
+  const { can, toast } = useAdmin();
+  const editable = can("categories");
+  const list = useLoad(() => api<{ items: Category[] }>("/api/admin/categories"), []);
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [del, setDel] = useState<Category | null>(null);
+  const [moveTo, setMoveTo] = useState("");
+  const [delError, setDelError] = useState<string | null>(null);
+
+  const items = list.data?.items ?? [];
+
+  const save = async () => {
+    if (!draft) return;
+    if (!draft.name.trim()) return toast("Name is required", "error");
+    setSaving(true);
+    try {
+      const json = { ...draft, slug: draft.slug || slugify(draft.name) };
+      if (draft.id) await api(`/api/admin/categories/${draft.id}`, { method: "PATCH", json });
+      else await api("/api/admin/categories", { method: "POST", json });
+      toast(draft.id ? "Category updated" : "Category created");
+      setDraft(null);
+      list.reload();
+    } catch (e) {
+      toast((e as Error).message, "error");
+    } finally {
+      setSaving(false);
     }
-    setForm({ name: "", slug: "", color: "#C41E3A", description: "" });
-    setShowForm(false);
   };
 
-  const handleEdit = (cat: typeof categories[0]) => {
-    setForm({ name: cat.name, slug: cat.slug, color: cat.color, description: cat.description });
-    setEditId(cat.slug);
-    setShowForm(true);
+  const remove = async () => {
+    if (!del) return;
+    setSaving(true);
+    setDelError(null);
+    try {
+      await api(`/api/admin/categories/${del.id}${moveTo ? `?moveTo=${moveTo}` : ""}`, { method: "DELETE" });
+      toast("Category deleted");
+      setDel(null);
+      list.reload();
+    } catch (e) {
+      setDelError(e instanceof ClientApiError ? e.message : (e as Error).message);
+    } finally {
+      setSaving(false);
+    }
   };
 
-  const handleDelete = (slug: string) => {
-    if (confirm("Delete this category? Articles will need to be reassigned.")) {
-      setCats((prev) => prev.filter((c) => c.slug !== slug));
+  const move = async (c: Category, dir: -1 | 1) => {
+    const idx = items.findIndex((x) => x.id === c.id);
+    const other = items[idx + dir];
+    if (!other) return;
+    try {
+      await Promise.all([
+        api(`/api/admin/categories/${c.id}`, { method: "PATCH", json: { order: other.order } }),
+        api(`/api/admin/categories/${other.id}`, { method: "PATCH", json: { order: c.order } }),
+      ]);
+      list.reload();
+    } catch (e) {
+      toast((e as Error).message, "error");
     }
   };
 
   return (
-    <div className="flex-1">
-      {/* Header */}
-      <div className="bg-white border-b border-gray-200 px-4 py-3 sticky top-0 z-10 flex items-center justify-between">
-        <div>
-          <h1 className="text-base font-bold text-gray-900" style={{ fontFamily: "var(--font-playfair)" }}>
-            Categories
-          </h1>
-          <p className="text-xs text-gray-500 mt-0.5">{cats.length} categories total</p>
-        </div>
-        <button
-          onClick={() => {
-            setShowForm(true);
-            setEditId(null);
-            setForm({ name: "", slug: "", color: "#C41E3A", description: "" });
-          }}
-          className="flex items-center gap-2 px-4 py-2 bg-[#C41E3A] text-white text-sm font-medium rounded-lg hover:bg-[#9B1530] transition-colors"
-        >
-          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-          </svg>
-          Add Category
-        </button>
-      </div>
-
-      <div className="p-4">
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 lg:gap-6">
-          {/* Category list */}
-          <div className="lg:col-span-2 space-y-3">
-            {cats.map((cat) => (
-              <div
-                key={cat.slug}
-                className="bg-white rounded-xl p-5 shadow-sm border border-gray-100 flex items-center gap-3 group hover:shadow-md transition-shadow"
-              >
-                {/* Color indicator */}
-                <div
-                  className="w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0 text-white font-bold text-lg"
-                  style={{ background: cat.color }}
-                >
-                  {cat.name[0]}
-                </div>
-
-                {/* Info */}
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2">
-                    <h3 className="font-bold text-gray-900 text-sm" style={{ fontFamily: "var(--font-playfair)" }}>
-                      {cat.name}
-                    </h3>
-                    <span
-                      className="text-[10px] font-bold px-2 py-0.5 rounded-full"
-                      style={{ color: cat.color, background: cat.bgColor }}
-                    >
-                      {cat.articleCount} articles
+    <div className="flex-1 flex flex-col h-full">
+      <PageHeader
+        title="Categories"
+        subtitle={`${items.length} categories · shown in this order in the site menu`}
+        actions={editable && <Button onClick={() => setDraft({ ...empty, order: items.length + 1 })}>+ New Category</Button>}
+      />
+      <div className="flex-1 overflow-auto p-4">
+        {list.error ? (
+          <ErrorState message={list.error} onRetry={list.reload} />
+        ) : list.loading && !list.data ? (
+          <LoadingState />
+        ) : items.length === 0 ? (
+          <EmptyState message="No categories yet." />
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+            {items.map((c, i) => (
+              <Card key={c.id} className="p-4 flex flex-col gap-2">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-center gap-2.5">
+                    <span className="w-9 h-9 rounded-lg flex items-center justify-center text-sm font-bold" style={{ background: c.bgColor, color: c.color }}>
+                      {c.name.slice(0, 1)}
                     </span>
+                    <div>
+                      <h3 className="text-sm font-bold text-gray-900">{c.name}</h3>
+                      <p className="text-[10px] text-gray-400 font-mono">/category/{c.slug}</p>
+                    </div>
                   </div>
-                  <p className="text-xs text-gray-500 mt-0.5 truncate">{cat.description}</p>
-                  <p className="text-[10px] text-gray-400 mt-1 font-mono">/category/{cat.slug}</p>
+                  <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full" style={{ background: c.bgColor, color: c.color }}>
+                    {c.articleCount} articles
+                  </span>
                 </div>
-
-                {/* Actions */}
-                <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                  <button
-                    onClick={() => handleEdit(cat)}
-                    className="p-2 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
-                    title="Edit"
-                  >
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                    </svg>
-                  </button>
-                  <button
-                    onClick={() => handleDelete(cat.slug)}
-                    className="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                    title="Delete"
-                  >
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                    </svg>
-                  </button>
+                <p className="text-[11px] text-gray-500 line-clamp-2 min-h-[2rem]">{c.description || "No description."}</p>
+                <div className="flex items-center justify-between pt-2 border-t border-gray-50 text-[10px] font-medium">
+                  <div className="flex gap-1">
+                    {editable && (
+                      <>
+                        <button disabled={i === 0} onClick={() => move(c, -1)} className="px-1.5 text-gray-400 hover:text-gray-800 disabled:opacity-30" aria-label="Move up">
+                          ↑
+                        </button>
+                        <button disabled={i === items.length - 1} onClick={() => move(c, 1)} className="px-1.5 text-gray-400 hover:text-gray-800 disabled:opacity-30" aria-label="Move down">
+                          ↓
+                        </button>
+                      </>
+                    )}
+                  </div>
+                  <div className="flex gap-3">
+                    <Link href={`/category/${c.slug}`} target="_blank" className="text-emerald-600 hover:underline">
+                      View
+                    </Link>
+                    {editable && (
+                      <>
+                        <button onClick={() => setDraft({ id: c.id, name: c.name, slug: c.slug, description: c.description, color: c.color, bgColor: c.bgColor, order: c.order })} className="text-blue-600 hover:underline">
+                          Edit
+                        </button>
+                        <button
+                          onClick={() => {
+                            setDel(c);
+                            setMoveTo("");
+                            setDelError(null);
+                          }}
+                          className="text-red-600 hover:underline"
+                        >
+                          Delete
+                        </button>
+                      </>
+                    )}
+                  </div>
                 </div>
-              </div>
+              </Card>
             ))}
           </div>
-
-          {/* Form */}
-          {showForm && (
-            <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100 h-fit sticky top-24">
-              <h3 className="font-bold text-gray-900 mb-5 text-base" style={{ fontFamily: "var(--font-playfair)" }}>
-                {editId ? "Edit Category" : "New Category"}
-              </h3>
-              <form onSubmit={handleSubmit} className="space-y-4">
-                <div>
-                  <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                    Category Name *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={form.name}
-                    onChange={(e) =>
-                      setForm((f) => ({
-                        ...f,
-                        name: e.target.value,
-                        slug: generateSlug(e.target.value),
-                      }))
-                    }
-                    placeholder="e.g. Business"
-                    className="mt-1 w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-gray-300"
-                  />
-                </div>
-                <div>
-                  <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                    Slug
-                  </label>
-                  <div className="mt-1 flex items-center gap-1">
-                    <span className="text-xs text-gray-400 px-2 py-2 bg-gray-50 border border-r-0 border-gray-200 rounded-l-lg">
-                      /category/
-                    </span>
-                    <input
-                      type="text"
-                      value={form.slug}
-                      onChange={(e) => setForm((f) => ({ ...f, slug: e.target.value }))}
-                      className="flex-1 px-3 py-2 border border-gray-200 rounded-r-lg text-sm focus:outline-none focus:ring-1 focus:ring-gray-300"
-                    />
-                  </div>
-                </div>
-                <div>
-                  <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                    Description
-                  </label>
-                  <textarea
-                    rows={2}
-                    value={form.description}
-                    onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
-                    placeholder="Brief description..."
-                    className="mt-1 w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-gray-300 resize-none"
-                  />
-                </div>
-                <div>
-                  <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                    Color
-                  </label>
-                  <div className="mt-1 flex items-center gap-3">
-                    <input
-                      type="color"
-                      value={form.color}
-                      onChange={(e) => setForm((f) => ({ ...f, color: e.target.value }))}
-                      className="w-10 h-10 rounded-lg border border-gray-200 cursor-pointer"
-                    />
-                    <div className="flex gap-2">
-                      {["#DC2626", "#2563EB", "#7C3AED", "#D97706", "#059669", "#DB2777"].map((c) => (
-                        <button
-                          key={c}
-                          type="button"
-                          onClick={() => setForm((f) => ({ ...f, color: c }))}
-                          className={`w-6 h-6 rounded-full transition-transform hover:scale-110 ${
-                            form.color === c ? "ring-2 ring-offset-1 ring-gray-400" : ""
-                          }`}
-                          style={{ background: c }}
-                        />
-                      ))}
-                    </div>
-                  </div>
-                </div>
-
-                {/* Preview */}
-                {form.name && (
-                  <div className="p-3 bg-gray-50 rounded-lg">
-                    <p className="text-[10px] text-gray-400 mb-1.5">Preview</p>
-                    <span
-                      className="text-xs font-bold px-2.5 py-1 rounded-full"
-                      style={{ color: form.color, background: form.color + "1A" }}
-                    >
-                      {form.name}
-                    </span>
-                  </div>
-                )}
-
-                <div className="flex gap-2 pt-2">
-                  <button
-                    type="submit"
-                    className="flex-1 py-2.5 bg-[#C41E3A] text-white text-sm font-medium rounded-lg hover:bg-[#9B1530] transition-colors"
-                  >
-                    {editId ? "Update" : "Create Category"}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setShowForm(false)}
-                    className="px-4 py-2.5 border border-gray-200 text-gray-600 text-sm rounded-lg hover:bg-gray-50 transition-colors"
-                  >
-                    Cancel
-                  </button>
-                </div>
-              </form>
-            </div>
-          )}
-
-          {/* Stats card when form is hidden */}
-          {!showForm && (
-            <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100 h-fit">
-              <h3 className="font-bold text-gray-900 mb-4 text-sm" style={{ fontFamily: "var(--font-playfair)" }}>
-                Category Stats
-              </h3>
-              <div className="space-y-3">
-                {cats.map((cat) => {
-                  const pct = Math.round((cat.articleCount / cats.reduce((s, c) => s + c.articleCount, 0)) * 100);
-                  return (
-                    <div key={cat.slug}>
-                      <div className="flex items-center justify-between text-xs mb-1">
-                        <span className="font-medium text-gray-700">{cat.name}</span>
-                        <span className="text-gray-500">{pct}%</span>
-                      </div>
-                      <div className="w-full bg-gray-100 rounded-full h-2">
-                        <div
-                          className="h-2 rounded-full"
-                          style={{ width: `${pct}%`, background: cat.color }}
-                        />
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-        </div>
+        )}
       </div>
+
+      {draft && (
+        <Modal
+          title={draft.id ? "Edit Category" : "New Category"}
+          onClose={() => setDraft(null)}
+          footer={
+            <>
+              <Button variant="secondary" onClick={() => setDraft(null)}>
+                Cancel
+              </Button>
+              <Button loading={saving} onClick={save}>
+                Save
+              </Button>
+            </>
+          }
+        >
+          <div className="space-y-3">
+            <Field label="Name *">
+              <input
+                className={inputClass}
+                value={draft.name}
+                onChange={(e) => setDraft({ ...draft, name: e.target.value, slug: draft.id ? draft.slug : slugify(e.target.value) })}
+                placeholder="যেমন: খেলা"
+              />
+            </Field>
+            <Field label="Slug" hint="Used in the URL — keep it short, English is recommended (e.g. sports)">
+              <input className={inputClass} value={draft.slug} onChange={(e) => setDraft({ ...draft, slug: e.target.value })} />
+            </Field>
+            <Field label="Description">
+              <textarea rows={2} className={`${inputClass} resize-none`} value={draft.description} onChange={(e) => setDraft({ ...draft, description: e.target.value })} />
+            </Field>
+            <Field label="Colour">
+              <div className="flex items-center gap-2 flex-wrap">
+                {PRESETS.map((p) => (
+                  <button
+                    key={p}
+                    type="button"
+                    onClick={() => setDraft({ ...draft, color: p, bgColor: tint(p) })}
+                    className={`w-6 h-6 rounded-full border-2 ${draft.color.toLowerCase() === p.toLowerCase() ? "border-gray-900" : "border-white shadow"}`}
+                    style={{ background: p }}
+                    aria-label={p}
+                  />
+                ))}
+                <input type="color" value={draft.color} onChange={(e) => setDraft({ ...draft, color: e.target.value, bgColor: tint(e.target.value) })} className="w-8 h-6" />
+                <span className="ml-2 text-[10px] font-bold px-2 py-0.5 rounded-full" style={{ color: draft.color, background: draft.bgColor }}>
+                  {draft.name || "Preview"}
+                </span>
+              </div>
+            </Field>
+          </div>
+        </Modal>
+      )}
+
+      {del && (
+        <ConfirmDialog
+          title={`Delete "${del.name}"?`}
+          message={
+            del.articleCount > 0
+              ? `This category has ${del.articleCount} article(s). Choose where to move them before deleting.`
+              : "This category has no articles and will be permanently deleted."
+          }
+          confirmLabel="Delete"
+          loading={saving}
+          onConfirm={remove}
+          onCancel={() => setDel(null)}
+        >
+          {del.articleCount > 0 && (
+            <select className={`${inputClass} mt-3`} value={moveTo} onChange={(e) => setMoveTo(e.target.value)}>
+              <option value="">Move articles to…</option>
+              {items
+                .filter((c) => c.id !== del.id)
+                .map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+            </select>
+          )}
+          {delError && <p className="text-[11px] text-red-600 mt-2">{delError}</p>}
+        </ConfirmDialog>
+      )}
     </div>
   );
 }

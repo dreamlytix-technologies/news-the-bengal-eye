@@ -1,43 +1,67 @@
 import Link from "next/link";
 import Image from "next/image";
+import { canOptimize } from "@/lib/images";
 import type { NewsArticle } from "@/types";
+import { bnDate } from "@/lib/format";
+
+/**
+ * `sizes` presets matching the real rendered widths. The site container is max-w-7xl
+ * (1280px − 32px padding ≈ 1248px), so every preset is capped in px for wide screens;
+ * otherwise the browser would pick images sized for the whole viewport.
+ *
+ * On phones (< 640px) full-width images are declared as 67vw instead of 100vw. Browsers
+ * multiply the slot by the device pixel ratio, so this caps 3× phones at ~2× density —
+ * visually identical for photos, but roughly half the bytes on mobile data.
+ */
+const PHONE = "(max-width: 639px) 67vw";
+export const CARD_SIZES = {
+  /** Main homepage hero / article lead: 2/3 of the container from lg. */
+  heroMain: `${PHONE}, (max-width: 1023px) 100vw, (max-width: 1280px) 66vw, 830px`,
+  /** Secondary homepage hero: 1/3 of the container from lg. */
+  heroSide: `${PHONE}, (max-width: 1023px) 100vw, (max-width: 1280px) 33vw, 410px`,
+  /** Full-width hero (category page). */
+  heroFull: `${PHONE}, (max-width: 1280px) 100vw, 1250px`,
+  /** 3-column grid across the full container. */
+  grid3: `${PHONE}, (max-width: 1023px) 50vw, (max-width: 1280px) 33vw, 400px`,
+  /** 4-column grid, or 3 columns inside a 3/4-width column. */
+  grid4: `${PHONE}, (max-width: 1023px) 50vw, (max-width: 1280px) 25vw, 300px`,
+  /** Half-width column. */
+  half: `${PHONE}, (max-width: 1023px) 100vw, (max-width: 1280px) 50vw, 610px`,
+} as const;
 
 interface NewsCardProps {
   article: NewsArticle;
   variant?: "default" | "horizontal" | "hero" | "compact" | "featured";
+  /** Override the responsive `sizes` hint (see CARD_SIZES). */
+  sizes?: string;
+  /** Mark as the page's LCP image: fetched with high priority (use for one image per page). */
+  preload?: boolean;
 }
 
-function formatDate(dateStr: string) {
-  return new Date(dateStr).toLocaleDateString("en-BD", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
-}
+const formatDate = bnDate;
 
-
-export default function NewsCard({ article, variant = "default" }: NewsCardProps) {
-  const categoryStyle = {
-    color: article.category.color,
-    background: article.category.bgColor,
-  };
-
+export default function NewsCard({ article, variant = "default", sizes, preload = false }: NewsCardProps) {
   if (variant === "hero") {
     return (
       <Link href={`/news/${article.slug}`} className="group block relative overflow-hidden rounded-xl news-card">
-        <div className="relative w-full aspect-[16/9] sm:aspect-[21/9]">
+        <div className="relative w-full aspect-[16/9] sm:aspect-[21/9] bg-gray-200">
           <Image
             src={article.image}
+            unoptimized={!canOptimize(article.image)}
             alt={article.title}
             fill
             className="object-cover transition-transform duration-500 group-hover:scale-105"
-            priority
-            sizes="(max-width: 768px) 100vw, 60vw"
+            // Heroes sit above the fold: never lazy-load them (React also emits a <link rel=preload>
+            // for eager images). The page's LCP image is fetched with high priority. Per the
+            // Next 16 docs, `preload` must not be combined with loading/fetchPriority.
+            loading="eager"
+            fetchPriority={preload ? "high" : "auto"}
+            sizes={sizes ?? CARD_SIZES.heroMain}
           />
           <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent" />
           {article.isBreaking && (
             <div className="absolute top-4 left-4 bg-[#C41E3A] text-white text-xs font-bold px-2.5 py-1 rounded breaking-badge">
-              BREAKING
+              ব্রেকিং
             </div>
           )}
           <div className="absolute bottom-0 left-0 right-0 p-6">
@@ -65,13 +89,14 @@ export default function NewsCard({ article, variant = "default" }: NewsCardProps
         href={`/news/${article.slug}`}
         className="group flex gap-4 p-3 rounded-lg hover:bg-white transition-colors news-card"
       >
-        <div className="relative w-24 h-24 flex-shrink-0 rounded-lg overflow-hidden">
+        <div className="relative w-24 h-24 flex-shrink-0 rounded-lg overflow-hidden bg-gray-100">
           <Image
             src={article.image}
+            unoptimized={!canOptimize(article.image)}
             alt={article.title}
             fill
             className="object-cover group-hover:scale-105 transition-transform duration-300"
-            sizes="96px"
+            sizes={sizes ?? "96px"}
           />
         </div>
         <div className="flex-1 min-w-0">
@@ -98,7 +123,7 @@ export default function NewsCard({ article, variant = "default" }: NewsCardProps
           className="text-lg font-black mt-0.5 flex-shrink-0"
           style={{ color: article.category.color, fontFamily: "var(--font-playfair)" }}
         >
-          #{article.id}
+          •
         </span>
         <div>
           <h4
@@ -118,17 +143,18 @@ export default function NewsCard({ article, variant = "default" }: NewsCardProps
   if (variant === "featured") {
     return (
       <Link href={`/news/${article.slug}`} className="group block bg-white rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-shadow news-card">
-        <div className="relative w-full aspect-[16/9]">
+        <div className="relative w-full aspect-[16/9] bg-gray-100">
           <Image
             src={article.image}
+            unoptimized={!canOptimize(article.image)}
             alt={article.title}
             fill
             className="object-cover group-hover:scale-105 transition-transform duration-500"
-            sizes="(max-width: 768px) 100vw, 33vw"
+            sizes={sizes ?? CARD_SIZES.half}
           />
           {article.isBreaking && (
             <div className="absolute top-3 left-3 bg-[#C41E3A] text-white text-[10px] font-bold px-2 py-0.5 rounded">
-              BREAKING
+              ব্রেকিং
             </div>
           )}
         </div>
@@ -153,17 +179,18 @@ export default function NewsCard({ article, variant = "default" }: NewsCardProps
   // Default card
   return (
     <Link href={`/news/${article.slug}`} className="group block bg-white rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-shadow news-card">
-      <div className="relative w-full aspect-[16/9] sm:aspect-[21/9]">
+      <div className="relative w-full aspect-[16/9] sm:aspect-[21/9] bg-gray-100">
         <Image
           src={article.image}
+          unoptimized={!canOptimize(article.image)}
           alt={article.title}
           fill
           className="object-cover group-hover:scale-105 transition-transform duration-500"
-          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+          sizes={sizes ?? CARD_SIZES.grid3}
         />
         {article.isBreaking && (
           <div className="absolute top-3 left-3 bg-[#C41E3A] text-white text-[10px] font-bold px-2 py-0.5 rounded breaking-badge">
-            BREAKING
+            ব্রেকিং
           </div>
         )}
       </div>
