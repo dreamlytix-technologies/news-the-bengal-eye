@@ -46,3 +46,7 @@ next-env.d.ts
 
 # local media uploads
 /uploads
+
+# Documentation stays on the local machine
+/docs/
+/myDocs/

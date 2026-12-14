@@ -34,4 +34,4 @@ If you have no Atlas cluster yet, set `USE_MEMORY_DB=true` and leave `MONGODB_UR
 
 ## Documentation
 
-See [`myDocs/`](myDocs/README.md). It holds date-wise work logs, the API reference, the setup guide and the UAT guide.
+See `myDocs/` (kept locally, not in git). It holds date-wise work logs, the API reference, the setup guide and the UAT guide.
